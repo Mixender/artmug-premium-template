@@ -51,30 +51,32 @@ def run_pose(f):
                 near_foot=foot_at(p), far_foot=foot_at(p + 0.5), near_arm=run_arm(p), far_arm=run_arm(p + 0.5))
 
 
-# Attack animations. Each starts and ends in READY and passes through three key poses.
-READY = dict(dy=0, lag=0, lean=2, th=3.6, wf=0, near_foot=(6, 16), far_foot=(-5, 16), near_arm=((1, 4), (4, 6)), far_arm=((0, 4), (2, 5)))
+# Attack animations. Each starts and ends in READY and passes through three key poses:
+# a big anticipation, the strike, and an overshooting follow-through. `hx` slides the whole
+# body along the ground so she rocks back and then lunges; feet are placed to stay planted.
+READY = dict(dy=0, lag=0, lean=2, hx=0, th=3.6, wf=0, near_foot=(6, 16), far_foot=(-5, 16), near_arm=((1, 4), (4, 6)), far_arm=((0, 4), (2, 5)))
 ATTACKS = dict(
-    # claw swipe: arm raised behind, then raked forward and down
+    # claw swipe: rear back with the arm high, then rake down through a deep lunge
     swipe=[
-        dict(dy=0, lag=0, lean=0, th=0.0, wf=-1, near_foot=(5, 16), far_foot=(-5, 16), near_arm=((-3, 0), (-6, -5)), far_arm=((2, 3), (5, 2))),
-        dict(dy=1, lag=0, lean=3, th=1.2, wf=1, near_foot=(8, 16), far_foot=(-7, 16), near_arm=((3, 0), (8, -3)), far_arm=((-2, 3), (-4, 5))),
-        dict(dy=1, lag=1, lean=4, th=2.4, wf=1, near_foot=(8, 16), far_foot=(-7, 16), near_arm=((4, 3), (9, 5)), far_arm=((-3, 2), (-5, 3))),
+        dict(dy=-1, lag=0, lean=-2, hx=-2, th=0.0, wf=-2, near_foot=(5, 16), far_foot=(-3, 16), near_arm=((-4, -2), (-7, -8)), far_arm=((3, 2), (6, 0))),
+        dict(dy=2, lag=-1, lean=5, hx=4, th=1.6, wf=2, near_foot=(8, 16), far_foot=(-10, 16), near_arm=((5, -1), (10, -2)), far_arm=((-3, 2), (-6, 3))),
+        dict(dy=3, lag=2, lean=6, hx=5, th=3.2, wf=2, near_foot=(8, 16), far_foot=(-11, 15), near_arm=((4, 5), (8, 9)), far_arm=((-4, 1), (-7, 0))),
     ],
-    # rising strike: crouch with the hand low, then sweep it up overhead
+    # rising strike: sink low, then spring up off the ground with the hand overhead
     upper=[
-        dict(dy=2, lag=1, lean=1, th=0.6, wf=1, near_foot=(6, 16), far_foot=(-5, 16), near_arm=((-2, 4), (-4, 7)), far_arm=((2, 2), (4, 0))),
-        dict(dy=0, lag=1, lean=3, th=1.8, wf=0, near_foot=(8, 16), far_foot=(-6, 16), near_arm=((4, 2), (8, 0)), far_arm=((-2, 3), (-4, 5))),
-        dict(dy=-2, lag=0, lean=1, th=3.0, wf=-1, near_foot=(7, 16), far_foot=(-5, 16), near_arm=((3, -3), (6, -8)), far_arm=((-2, 3), (-3, 6))),
+        dict(dy=4, lag=2, lean=3, hx=-1, th=0.8, wf=2, near_foot=(7, 16), far_foot=(-6, 16), near_arm=((-2, 5), (-5, 8)), far_arm=((2, 3), (4, 1))),
+        dict(dy=1, lag=3, lean=4, hx=3, th=2.0, wf=0, near_foot=(7, 16), far_foot=(-8, 16), near_arm=((5, 2), (9, -1)), far_arm=((-2, 3), (-5, 5))),
+        dict(dy=-3, lag=0, lean=0, hx=4, th=3.4, wf=-2, near_foot=(4, 11), far_foot=(-4, 12), near_arm=((3, -4), (5, -10)), far_arm=((-3, 2), (-5, 5))),
     ],
-    # thrust: hand drawn back to the chest, then a long lunge straight ahead
+    # thrust: coil back onto the rear foot, then drive forward at full stretch
     thrust=[
-        dict(dy=0, lag=0, lean=-1, th=0.3, wf=0, near_foot=(4, 16), far_foot=(-4, 16), near_arm=((-4, 2), (-3, 3)), far_arm=((3, 2), (6, 1))),
-        dict(dy=1, lag=0, lean=5, th=1.5, wf=1, near_foot=(10, 16), far_foot=(-8, 16), near_arm=((5, 1), (11, 1)), far_arm=((-3, 2), (-6, 3))),
-        dict(dy=1, lag=1, lean=4, th=2.7, wf=1, near_foot=(10, 16), far_foot=(-8, 16), near_arm=((5, 2), (10, 2)), far_arm=((-3, 3), (-5, 4))),
+        dict(dy=1, lag=0, lean=-3, hx=-3, th=0.3, wf=-1, near_foot=(6, 16), far_foot=(-2, 16), near_arm=((-5, 1), (-4, 3)), far_arm=((4, 2), (7, 1))),
+        dict(dy=2, lag=0, lean=6, hx=7, th=1.9, wf=2, near_foot=(8, 16), far_foot=(-13, 15), near_arm=((6, 0), (12, 0)), far_arm=((-4, 1), (-8, 2))),
+        dict(dy=2, lag=2, lean=5, hx=7, th=3.5, wf=1, near_foot=(8, 16), far_foot=(-13, 16), near_arm=((6, 1), (11, 1)), far_arm=((-4, 2), (-7, 3))),
     ],
 )
 ATK_N = 12
-ATK_TIMES = [0.0, 0.25, 0.45, 0.6, 0.85, 1.0]      # ready, key 1, key 2, key 3, ready, ready
+ATK_TIMES = [0.0, 0.3, 0.42, 0.56, 0.86, 1.0]      # ready, wind-up (slow), strike (fast), follow-through, ready, ready
 
 
 def _mix(a, b, t):
@@ -91,7 +93,7 @@ def attack_pose(kind, t):
             u = (t - t0) / (t1 - t0)
             u = u * u * (3 - 2 * u)                       # ease in and out of each key pose
             pose = {k: _mix(keys[i][k], keys[i + 1][k], u) for k in READY}
-            for k in ('dy', 'lag', 'wf', 'lean'):
+            for k in ('dy', 'lag', 'wf', 'lean', 'hx'):
                 pose[k] = round(pose[k])
             return pose
     return READY
@@ -150,7 +152,7 @@ def draw(pose):
             tone(sleeve - shift(sleeve, 0, -1), 'coat', 'coat_d')
         part(ell(hand[0] + 2, hand[1] + 1, 1.0, 1.0), 'skin_d' if far else 'skin')
 
-    hip = (22, 29 + dy)
+    hip = (22 + pose.get('hx', 0), 29 + dy)
     lean = pose['lean']                          # the upper body leans into the motion
     tx = hip[0] + lean                          # torso centre x
     hc = (tx + 2, 14 + dy)                      # head centre

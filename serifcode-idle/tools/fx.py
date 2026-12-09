@@ -28,41 +28,54 @@ def _arc(cx, cy, r, t, a0, a1):
 
 
 def slash():
-    """Three claw arcs sweeping down in front of the attacker. 4 frames, 48x48."""
+    """Claw swipe: three bold arcs tearing downward, leaving a fading trail and flying shards. 6 frames, 64x64."""
+    sweeps = [(-45, 15, 3.0), (-25, 80, 5.5), (15, 135, 6.5), (65, 165, 5.0), (105, 172, 3.0), (140, 178, 1.4)]
     frames = []
-    for i, (a0, a1, t) in enumerate([(-10, 60, 2.5), (10, 125, 4.0), (60, 150, 2.5), (110, 160, 1.2)]):
+    for i, (a0, a1, t) in enumerate(sweeps):
         buf = {}
-        for k, r in enumerate((20, 15, 10)):
-            arc = _arc(8, 26, r, t - k * 0.5, a0, a1)
-            inner = _arc(8, 26, r, max(t - k * 0.5 - 1.5, 0.6), a0 + 8, a1 - 8)
-            for p in arc:
-                buf[p] = 'pink_d' if i == 3 else 'pink'
-            if i < 3:
-                for p in inner:
+        if i > 0:                                           # afterimage of the previous sweep
+            p0, p1, pt = sweeps[i - 1]
+            for k, r in enumerate((30, 23, 16)):
+                for p in _arc(12, 36, r, max(pt - 2 - k * 0.5, 0.8), p0, p1):
+                    buf[p] = 'pink_d'
+        for k, r in enumerate((30, 23, 16)):
+            for p in _arc(12, 36, r, t - k * 0.7, a0, a1):
+                buf[p] = 'pink' if i < 5 else 'pink_d'
+            if i < 4:
+                for p in _arc(12, 36, r, max(t - k * 0.7 - 2.0, 0.7), a0 + 10, a1 - 6):
                     buf[p] = 'white'
-        if i >= 2:  # trailing sparkles
-            for (x, y) in [(34, 30), (30, 38), (38, 22), (26, 42)][: 2 + (i - 2) * 2]:
-                buf[(x, y)] = 'white'; buf[(x + 1, y)] = 'pink'
-        frames.append(_img(48, buf))
+        for k in range(6):                                  # shards thrown off the leading edge
+            ang = math.radians(a1 - 10 - k * 14)
+            dist = 30 + i * 3 + (k % 3) * 3
+            x, y = 12 + math.sin(ang) * dist, 36 - math.cos(ang) * dist
+            if i >= 1 and (k + i) % 2 == 0:
+                for p in stroke((x, y), (x + math.sin(ang) * 2, y - math.cos(ang) * 2), 0.6):
+                    buf[p] = 'white' if i < 4 else 'pink'
+        frames.append(_img(64, buf))
     return frames
 
 
 def spark():
-    """Hit spark: a four-point star that opens and breaks apart. 4 frames, 32x32."""
+    """Impact: a flash, a shock ring and shards bursting outward. 6 frames, 48x48."""
     frames = []
-    for i, (r, core) in enumerate([(4, 2.5), (9, 3.5), (13, 2.0), (15, 0)]):
+    for i in range(6):
         buf = {}
-        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            start = 0 if i < 2 else r - 5
-            for p in stroke((16 + dx * start, 16 + dy * start), (16 + dx * r, 16 + dy * r), 1.2 if i < 2 else 0.6, 0.5):
-                buf[p] = 'gold' if i < 3 else 'gold_d'
-        for dx, dy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
-            d = r * 0.6
-            buf[(round(16 + dx * d), round(16 + dy * d))] = 'gold_l'
-        if core:
-            for p in ell(16, 16, core, core):
+        r = 3 + i * 4
+        if 1 <= i <= 4:                                     # shock ring
+            for p in ring(24, 24, r, r, 1.4 if i < 3 else 0.9):
+                buf[p] = 'gold' if i < 4 else 'gold_d'
+        for k in range(8):                                  # shards
+            a = math.pi * 2 * k / 8 + 0.3
+            d0, d1 = (r * 0.5, r + 4 + (k % 2) * 4) if i < 4 else (r + (k % 2) * 4, r + 5 + (k % 2) * 4)
+            pts = stroke((24 + math.cos(a) * d0, 24 + math.sin(a) * d0), (24 + math.cos(a) * d1, 24 + math.sin(a) * d1), 1.0 if i < 3 else 0.5, 0.4)
+            for p in pts:
+                buf[p] = 'gold_l' if i < 4 else 'gold_d'
+        if i < 3:                                           # white-hot core
+            for p in ell(24, 24, [6, 5, 3][i], [6, 5, 3][i]):
                 buf[p] = 'white'
-        frames.append(_img(32, buf))
+            for p in stroke((24 - 12 + i * 2, 24), (24 + 12 - i * 2, 24), 1.0) | stroke((24, 12 + i * 2), (24, 36 - i * 2), 1.0):
+                buf[p] = 'white'
+        frames.append(_img(48, buf))
     return frames
 
 
@@ -92,26 +105,31 @@ def burst():
 
 
 def rise():
-    """Rising strike: the claw arcs mirrored so they sweep upward. 4 frames, 48x48."""
+    """Rising strike: the claw arcs mirrored so they tear upward. 6 frames, 64x64."""
     return [fr.transpose(Image.FLIP_TOP_BOTTOM) for fr in slash()]
 
 
 def thrust():
-    """Thrust: three speed lines shooting forward with a bright tip. 4 frames, 48x48."""
+    """Thrust: a lance of light driving forward, a shock ring at its tip and streaking lines. 6 frames, 64x64."""
     frames = []
-    for i, (x0, x1, t) in enumerate([(2, 22, 1.4), (10, 40, 1.8), (26, 46, 1.2), (38, 47, 0.6)]):
+    for i, (x0, x1, t) in enumerate([(0, 22, 2.0), (4, 44, 3.6), (14, 60, 4.2), (30, 62, 3.0), (44, 63, 1.8), (54, 63, 0.9)]):
         buf = {}
-        for k, y in enumerate((18, 24, 30)):
-            off = 0 if k == 1 else -6
-            for p in stroke((x0 + off, y), (x1 + off, y), 0.6, t if k == 1 else t * 0.7):
-                buf[p] = 'pink_d' if i == 3 else 'pink'
-            if i < 3:
-                for p in stroke((x0 + off + (x1 - x0) * 0.5, y), (x1 + off, y), 0.5, max(t - 0.8, 0.5)):
-                    buf[p] = 'white'
-        if i in (1, 2):
-            for (x, y) in [(x1 + 1, 21), (x1 - 2, 27), (x1 - 6, 15), (x1 - 8, 33)]:
-                buf[(x, y)] = 'white'
-        frames.append(_img(48, buf))
+        for p in stroke((x0, 32), (x1, 32), 0.6, t):                       # lance: thin tail, heavy head
+            buf[p] = 'pink' if i < 5 else 'pink_d'
+        if i < 4:
+            for p in stroke((x0 + (x1 - x0) * 0.4, 32), (x1 - 1, 32), 0.5, max(t - 1.8, 0.6)):
+                buf[p] = 'white'
+        for k, y in enumerate((20, 26, 38, 44)):                            # streaks either side
+            lx1 = x1 - 6 - (k % 2) * 8
+            lx0 = max(lx1 - 14 - i * 2, 0)
+            if lx1 > lx0 and i < 5:
+                for p in stroke((lx0, y), (lx1, y), 0.5, 0.9 if i < 3 else 0.5):
+                    buf[p] = 'pink_d' if (k % 2 or i > 2) else 'pink'
+        if 1 <= i <= 4:                                                     # shock ring at the tip
+            rr = 4 + (i - 1) * 5
+            for p in ring(min(x1 + 1, 60), 32, rr * 0.45, rr, 1.2 if i < 3 else 0.8):
+                buf[p] = 'white' if i < 3 else 'pink'
+        frames.append(_img(64, buf))
     return frames
 
 

@@ -160,7 +160,7 @@ def main():
     os.makedirs(os.path.join(ROOT, 'sprites'), exist_ok=True)
     embed = {}
     for name, c in CHARS.items():
-        frames = [ran48.render(f) for f in range(N)] if name == 'rurikawa-ran' else [render(c, f) for f in range(N)]
+        frames = [ran48.render(f) for f in range(ran48.N)] if name == 'rurikawa-ran' else [render(c, f) for f in range(N)]
         size = frames[0].width
         sheet = Image.new('RGBA', (size * N, size), (0, 0, 0, 0))
         for i, fr in enumerate(frames):
@@ -170,7 +170,7 @@ def main():
         for fr in frames:
             bg = Image.new('RGBA', (size, size), (42, 41, 64, 255)); bg.alpha_composite(fr)
             big.append(bg.resize((384, 384), Image.NEAREST).convert('P', palette=Image.ADAPTIVE))
-        big[0].save(os.path.join(ROOT, 'sprites', f'{name}-run.gif'), save_all=True, append_images=big[1:], duration=90, loop=0)
+        big[0].save(os.path.join(ROOT, 'sprites', f'{name}-run.gif'), save_all=True, append_images=big[1:], duration=round(720 / len(big) / 10) * 10, loop=0)
         buf = io.BytesIO(); sheet.save(buf, 'PNG')
         embed[name] = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
     def export(name, frames, scale):
@@ -193,7 +193,7 @@ def main():
     boss = export('monster-boss', monsters.boss(), 6)
     html_path = os.path.join(ROOT, 'index.html')
     html = open(html_path, encoding='utf-8').read()
-    block = "/*SPRITES*/ const RUN_SHEETS = { a: '%s', b: '%s' }, RUN_SIZE = { a: 48, b: 32 }, ATK_SHEET = %s, FX_SHEETS = { %s }, MON_SHEETS = [%s], BOSS_SHEET = %s; /*END*/" % (embed['rurikawa-ran'], embed['member-b'], atk, effects, mons, boss)
+    block = "/*SPRITES*/ const RUN_SHEETS = { a: '%s', b: '%s' }, RUN_SIZE = { a: 48, b: 32 }, RUN_FRAMES = { a: %d, b: 8 }, ATK_SHEET = %s, FX_SHEETS = { %s }, MON_SHEETS = [%s], BOSS_SHEET = %s; /*END*/" % (embed['rurikawa-ran'], embed['member-b'], ran48.N, atk, effects, mons, boss)
     if '/*SPRITES*/' in html:
         html = re.sub(r'/\*SPRITES\*/.*?/\*END\*/', lambda m: block, html, flags=re.S)
         open(html_path, 'w', encoding='utf-8').write(html)

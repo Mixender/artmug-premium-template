@@ -1,4 +1,4 @@
-"""48x48, 8-frame run cycle (facing right) for 루리카와 란.
+"""48x48, 12-frame run cycle (facing right) for 루리카와 란.
 
 Style follows the supplied reference sprite: side profile, no outlines, flat two-tone
 colours, thin limbs, a wide leaning stride. Only the style is borrowed; the character is ours.
@@ -7,7 +7,7 @@ import math
 from PIL import Image
 from ran64 import ell, ring, stroke, poly, rect, shift
 
-N, SIZE = 8, 48
+N, SIZE = 12, 48          # frames in the run cycle, canvas size
 P = dict(
     hair='#ee6fb0', hair_d='#b8457f', skin='#ffe2d2', skin_d='#dba898', eye='#f7c93e', ink='#2b2433',
     mouth='#c9304a', clip='#e0364f', halo='#f7c93e', coat='#fbfbff', coat_d='#b9bfdd',
@@ -15,19 +15,32 @@ P = dict(
     wing='#f7f8ff', wing_d='#bcc3e3', gold='#f7c93e', white='#ffffff',
 )
 # ankle position relative to the hip through one stride (x forward, y down)
+# eight key positions; in-between frames are interpolated, so N can be any count
 FOOT = [(10, 13), (4, 16), (-4, 16), (-11, 11), (-12, 4), (-5, 6), (5, 8), (11, 10)]
-BOB = [0, 1, 0, -1, 0, 1, 0, -1]
 
 
-def run_arm(i):
-    c = math.cos(2 * math.pi * i / N)
+def foot_at(phase):
+    k = (phase % 1) * len(FOOT)
+    i, t = int(k) % len(FOOT), k - int(k)
+    (x0, y0), (x1, y1) = FOOT[i], FOOT[(i + 1) % len(FOOT)]
+    y = y0 + (y1 - y0) * t
+    return (x0 + (x1 - x0) * t, 16 if (y0 >= 16 and y1 >= 16) else y)
+
+
+def bob_at(phase):
+    return round(math.sin(4 * math.pi * phase))
+
+
+def run_arm(phase):
+    c = math.cos(2 * math.pi * phase)
     ex, ey = -3 * c - 1, 4
     return (ex, ey), (ex - 4 * c + 2, ey + 1 - 2 * abs(c) - (2 if c < 0 else 0))
 
 
 def run_pose(f):
-    return dict(dy=BOB[f], lag=BOB[(f - 1) % N], lean=2, th=2 * math.pi * f / N, wf=[-1, 0, 1, 0][f % 4],
-                near_foot=FOOT[f], far_foot=FOOT[(f + 4) % N], near_arm=run_arm(f), far_arm=run_arm((f + 4) % N))
+    p = f / N
+    return dict(dy=bob_at(p), lag=bob_at(p - 1 / N), lean=2, th=2 * math.pi * p, wf=round(-math.cos(4 * math.pi * p)),
+                near_foot=foot_at(p), far_foot=foot_at(p + 0.5), near_arm=run_arm(p), far_arm=run_arm(p + 0.5))
 
 
 # attack: wind-up, swipe, follow-through, recover (feet planted, claw swipe with the near hand)
@@ -169,7 +182,7 @@ def draw(pose):
 if __name__ == '__main__':
     import sys
     frames = [render(f) for f in range(N)] if len(sys.argv) < 3 else [render_attack(i) for i in range(4)] * 2
-    prev = Image.new('RGBA', (SIZE * 4, SIZE * 2), (126, 132, 150, 255))
+    prev = Image.new('RGBA', (SIZE * 6, SIZE * 2), (126, 132, 150, 255))
     for i, fr in enumerate(frames):
-        prev.alpha_composite(fr, ((i % 4) * SIZE, (i // 4) * SIZE))
-    prev.resize((SIZE * 4 * 5, SIZE * 2 * 5), Image.NEAREST).save(sys.argv[1])
+        prev.alpha_composite(fr, ((i % 6) * SIZE, (i // 6) * SIZE))
+    prev.resize((SIZE * 6 * 4, SIZE * 2 * 4), Image.NEAREST).save(sys.argv[1])

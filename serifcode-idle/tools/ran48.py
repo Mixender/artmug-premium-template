@@ -15,16 +15,24 @@ P = dict(
     wing='#f7f8ff', wing_d='#bcc3e3', gold='#f7c93e', white='#ffffff',
 )
 # ankle position relative to the hip through one stride (x forward, y down)
-# eight key positions; in-between frames are interpolated, so N can be any count
-FOOT = [(10, 13), (4, 16), (-4, 16), (-11, 11), (-12, 4), (-5, 6), (5, 8), (11, 10)]
+STANCE = 0.35             # share of the stride a foot spends on the ground
 
 
 def foot_at(phase):
-    k = (phase % 1) * len(FOOT)
-    i, t = int(k) % len(FOOT), k - int(k)
-    (x0, y0), (x1, y1) = FOOT[i], FOOT[(i + 1) % len(FOOT)]
-    y = y0 + (y1 - y0) * t
-    return (x0 + (x1 - x0) * t, 16 if (y0 >= 16 and y1 >= 16) else y)
+    """Ankle position relative to the hip (x forward, y down) as one smooth loop.
+
+    The foot slides back along the ground at constant speed, then lifts, kicks up behind and
+    swings forward. A continuous curve keeps every frame the same distance apart in time, so
+    the cycle does not hitch at any frame count."""
+    p = phase % 1
+    if p < STANCE:
+        return (8 - 16 * p / STANCE, 16)
+    q = (p - STANCE) / (1 - STANCE)
+    s = q * q * (3 - 2 * q)
+    lift = math.sin(math.pi * q)
+    x = -8 + 16 * s - 5 * lift * (1 - q) + 3 * lift * q
+    y = 16 - (12 * (1 - q) + 7 * q) * lift ** 0.7
+    return (x, y)
 
 
 def bob_at(phase):
@@ -34,7 +42,7 @@ def bob_at(phase):
 def run_arm(phase):
     c = math.cos(2 * math.pi * phase)
     ex, ey = -3 * c - 1, 4
-    return (ex, ey), (ex - 4 * c + 2, ey + 1 - 2 * abs(c) - (2 if c < 0 else 0))
+    return (ex, ey), (ex - 4 * c + 2, ey + 1 - 2 * abs(c) - 2 * max(0.0, -c))
 
 
 def run_pose(f):
@@ -78,8 +86,8 @@ def draw(pose):
 
     def leg(foot, hip, far):
         fx, fy = foot
-        grounded = fy >= 16
-        ay = 45 if grounded else hip[1] + fy
+        grounded = fy >= 15.5
+        ay = 29 + fy                      # feet ignore the body bob, so they never jump at touchdown
         ankle = (hip[0] + fx, ay - 2)
         bend = 3.5 if fy < 12 else 1.5
         knee = ((hip[0] + ankle[0]) / 2 + bend, (hip[1] + ankle[1]) / 2 - (1 if fy < 9 else 0))

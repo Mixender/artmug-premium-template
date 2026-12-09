@@ -19,10 +19,37 @@ FOOT = [(10, 13), (4, 16), (-4, 16), (-11, 11), (-12, 4), (-5, 6), (5, 8), (11, 
 BOB = [0, 1, 0, -1, 0, 1, 0, -1]
 
 
+def run_arm(i):
+    c = math.cos(2 * math.pi * i / N)
+    ex, ey = -3 * c - 1, 4
+    return (ex, ey), (ex - 4 * c + 2, ey + 1 - 2 * abs(c) - (2 if c < 0 else 0))
+
+
+def run_pose(f):
+    return dict(dy=BOB[f], lag=BOB[(f - 1) % N], lean=2, th=2 * math.pi * f / N, wf=[-1, 0, 1, 0][f % 4],
+                near_foot=FOOT[f], far_foot=FOOT[(f + 4) % N], near_arm=run_arm(f), far_arm=run_arm((f + 4) % N))
+
+
+# attack: wind-up, swipe, follow-through, recover (feet planted, claw swipe with the near hand)
+ATTACK = [
+    dict(dy=0, lag=0, lean=0, th=0.0, wf=-1, near_foot=(5, 16), far_foot=(-5, 16), near_arm=((-3, 0), (-6, -5)), far_arm=((2, 3), (5, 2))),
+    dict(dy=1, lag=0, lean=3, th=1.2, wf=1, near_foot=(8, 16), far_foot=(-7, 16), near_arm=((3, 0), (8, -3)), far_arm=((-2, 3), (-4, 5))),
+    dict(dy=1, lag=1, lean=4, th=2.4, wf=1, near_foot=(8, 16), far_foot=(-7, 16), near_arm=((4, 3), (9, 5)), far_arm=((-3, 2), (-5, 3))),
+    dict(dy=0, lag=1, lean=2, th=3.6, wf=0, near_foot=(6, 16), far_foot=(-5, 16), near_arm=((1, 4), (4, 6)), far_arm=((0, 4), (2, 5))),
+]
+
+
 def render(f):
+    return draw(run_pose(f))
+
+
+def render_attack(i):
+    return draw(ATTACK[i])
+
+
+def draw(pose):
     buf = {}
-    dy, lag = BOB[f], BOB[(f - 1) % N]
-    th = 2 * math.pi * f / N
+    dy, lag, th = pose['dy'], pose['lag'], pose['th']
 
     def part(pix, color):
         for p in pix:
@@ -36,8 +63,8 @@ def render(f):
     def px(x, y, color):
         buf[(x, y)] = P[color]
 
-    def leg(i, hip, far):
-        fx, fy = FOOT[i]
+    def leg(foot, hip, far):
+        fx, fy = foot
         grounded = fy >= 16
         ay = 45 if grounded else hip[1] + fy
         ankle = (hip[0] + fx, ay - 2)
@@ -56,11 +83,9 @@ def render(f):
             px(ax + sx, sy, col); px(ax + sx, sy + 1, 'shark_d' if sx < 3 else 'white')
         px(ax + 3, ayy + 1 + round(tilt), 'ink')
 
-    def arm(i, sh, far):
-        a = 2 * math.pi * i / N
-        c = math.cos(a)
-        elbow = (sh[0] - 3 * c - 1, sh[1] + 4)
-        hand = (elbow[0] + 4 * (-c) + 2, elbow[1] + 1 - 2 * abs(c) - (2 if c < 0 else 0))
+    def arm(rel, sh, far):
+        elbow = (sh[0] + rel[0][0], sh[1] + rel[0][1])
+        hand = (sh[0] + rel[1][0], sh[1] + rel[1][1])
         part(stroke(sh, elbow, 1.6, 1.9) | stroke(elbow, hand, 1.9, 2.3), 'coat_d' if far else 'coat')
         if not far:
             sleeve = stroke(sh, elbow, 1.6, 1.9) | stroke(elbow, hand, 1.9, 2.3)
@@ -68,13 +93,13 @@ def render(f):
         part(ell(hand[0] + 2, hand[1] + 1, 1.0, 1.0), 'skin_d' if far else 'skin')
 
     hip = (22, 29 + dy)
-    lean = 2                                    # the upper body leans into the run
+    lean = pose['lean']                          # the upper body leans into the motion
     tx = hip[0] + lean                          # torso centre x
     hc = (tx + 2, 14 + dy)                      # head centre
 
     # back layers: far hair loop, wing, coat tail
     part(ring(hc[0] + 4, hc[1] - 6 + (lag - dy), 3.2, 3.4, 1.4), 'hair_d')
-    wf = [-1, 0, 1, 0][f % 4]
+    wf = pose['wf']
     root = (tx - 3, 23 + dy)
     for tip, col in [((6, 15 + wf * 2), 'wing'), ((4, 20 + wf * 2), 'wing'), ((6, 25 + wf), 'wing_d')]:
         part(stroke(root, tip, 2.0, 0.6), col)
@@ -84,8 +109,8 @@ def render(f):
     tone(coat - shift(coat, 0, -2), 'coat', 'coat_d')
     tone(stroke((tx - 5, 24 + dy), (10 - a2, 38), 0.5), 'coat', 'coat_d')
 
-    arm((f + 4) % N, (tx + 2, 21 + dy), True)
-    leg((f + 4) % N, (hip[0] - 1, hip[1]), True)
+    arm(pose['far_arm'], (tx + 2, 21 + dy), True)
+    leg(pose['far_foot'], (hip[0] - 1, hip[1]), True)
 
     # torso: neck, crop top, midriff, shorts
     part(rect(tx, 19 + dy, tx + 2, 20 + dy), 'skin_d')
@@ -95,7 +120,7 @@ def render(f):
     part(rect(hip[0] - 3, 27 + dy, hip[0] + 3, 30 + dy), 'denim')
     tone(rect(hip[0] - 3, 27 + dy, hip[0] - 2, 30 + dy), 'denim', 'denim_d')
 
-    leg(f, hip, False)
+    leg(pose['near_foot'], hip, False)
 
     # head in profile
     back_loop = ring(hc[0] - 9, hc[1] - 1 + (lag - dy), 4.2, 4.6, 1.7)
@@ -116,7 +141,7 @@ def render(f):
     part(rect(hc[0] - 2, hc[1] - 4, hc[0] - 1, hc[1] - 4), 'clip')
     px(hc[0], hc[1] - 7, 'hair'); px(hc[0] + 1, hc[1] - 8, 'hair')                     # ahoge
 
-    arm(f, (tx - 2, 21 + dy), False)
+    arm(pose['near_arm'], (tx - 2, 21 + dy), False)
 
     # halo with spikes, trailing the head by a frame
     hy = hc[1] - 11 + (lag - dy)
@@ -133,7 +158,7 @@ def render(f):
 
 if __name__ == '__main__':
     import sys
-    frames = [render(f) for f in range(N)]
+    frames = [render(f) for f in range(N)] if len(sys.argv) < 3 else [render_attack(i) for i in range(4)] * 2
     prev = Image.new('RGBA', (SIZE * 4, SIZE * 2), (126, 132, 150, 255))
     for i, fr in enumerate(frames):
         prev.alpha_composite(fr, ((i % 4) * SIZE, (i // 4) * SIZE))

@@ -9,6 +9,7 @@ sheets into index.html between the SPRITES markers.
 import base64, io, math, os, re
 from PIL import Image
 import ran48
+import fx
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 N, SIZE = 8, 32
@@ -171,9 +172,25 @@ def main():
         big[0].save(os.path.join(ROOT, 'sprites', f'{name}-run.gif'), save_all=True, append_images=big[1:], duration=90, loop=0)
         buf = io.BytesIO(); sheet.save(buf, 'PNG')
         embed[name] = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
+    def export(name, frames, scale):
+        size = frames[0].width
+        sheet = Image.new('RGBA', (size * len(frames), size), (0, 0, 0, 0))
+        for i, fr in enumerate(frames):
+            sheet.paste(fr, (i * size, 0))
+        sheet.save(os.path.join(ROOT, 'sprites', f'{name}.png'))
+        big = []
+        for fr in frames:
+            bg = Image.new('RGBA', (size, size), (42, 41, 64, 255)); bg.alpha_composite(fr)
+            big.append(bg.resize((size * scale, size * scale), Image.NEAREST).convert('P', palette=Image.ADAPTIVE))
+        big[0].save(os.path.join(ROOT, 'sprites', f'{name}.gif'), save_all=True, append_images=big[1:], duration=90, loop=0)
+        buf = io.BytesIO(); sheet.save(buf, 'PNG')
+        return "['data:image/png;base64,%s', %d, %d]" % (base64.b64encode(buf.getvalue()).decode(), size, len(frames))
+
+    atk = export('rurikawa-ran-attack', [ran48.render_attack(i) for i in range(4)], 8)
+    effects = ', '.join('%s: %s' % (k, export('fx-' + k, make(), 6)) for k, make in fx.SHEETS.items())
     html_path = os.path.join(ROOT, 'index.html')
     html = open(html_path, encoding='utf-8').read()
-    block = "/*SPRITES*/ const RUN_SHEETS = { a: '%s', b: '%s' }, RUN_SIZE = { a: 48, b: 32 }; /*END*/" % (embed['rurikawa-ran'], embed['member-b'])
+    block = "/*SPRITES*/ const RUN_SHEETS = { a: '%s', b: '%s' }, RUN_SIZE = { a: 48, b: 32 }, ATK_SHEET = %s, FX_SHEETS = { %s }; /*END*/" % (embed['rurikawa-ran'], embed['member-b'], atk, effects)
     if '/*SPRITES*/' in html:
         html = re.sub(r'/\*SPRITES\*/.*?/\*END\*/', lambda m: block, html, flags=re.S)
         open(html_path, 'w', encoding='utf-8').write(html)

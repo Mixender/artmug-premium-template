@@ -1,0 +1,203 @@
+"""48x48 run cycle and attacks (facing right) for 아케호시 키요.
+
+Shares the motion (stride, attack key poses, timing) with ran48.py and only draws a different
+character: long dark-red hair, bunny-ear headgear, goggles, white jacket with pink sleeves,
+white stockings and sneakers, pink tail.
+"""
+import math
+from PIL import Image
+from ran64 import ell, stroke, poly, rect, shift
+import ran48
+from ran48 import N, SIZE, ATK_N, ATK_TIMES, READY, run_pose, _mix
+
+# 키요 fights from behind 란 at range, so her three attacks are casts that stay in place:
+# each winds up, releases a bolt at the strike key and recoils.
+ATTACKS = dict(
+    # straight shot: hand drawn to the chest, punched out level, recoil kicks the arm up
+    shot=[
+        dict(dy=1, lag=0, lean=-2, hx=-1, th=0.2, wf=0, near_foot=(6, 16), far_foot=(-4, 16), near_arm=((-3, 2), (0, 0)), far_arm=((2, 3), (4, 2))),
+        dict(dy=0, lag=0, lean=3, hx=1, th=1.8, wf=0, near_foot=(7, 16), far_foot=(-6, 16), near_arm=((6, 0), (12, -1)), far_arm=((-3, 2), (-6, 3))),
+        dict(dy=0, lag=1, lean=-1, hx=-2, th=3.3, wf=0, near_foot=(6, 16), far_foot=(-5, 16), near_arm=((5, -3), (9, -7)), far_arm=((-2, 3), (-4, 4))),
+    ],
+    # overhand lob: arm cocked high behind the head, whipped forward and down
+    lob=[
+        dict(dy=1, lag=0, lean=-3, hx=-2, th=0.0, wf=0, near_foot=(5, 16), far_foot=(-3, 16), near_arm=((-4, -3), (-8, -8)), far_arm=((3, 2), (6, 0))),
+        dict(dy=1, lag=-1, lean=4, hx=2, th=1.7, wf=0, near_foot=(8, 16), far_foot=(-7, 16), near_arm=((5, -3), (11, -5)), far_arm=((-3, 2), (-6, 4))),
+        dict(dy=2, lag=2, lean=5, hx=2, th=3.2, wf=0, near_foot=(8, 16), far_foot=(-8, 16), near_arm=((5, 3), (9, 6)), far_arm=((-4, 1), (-7, 1))),
+    ],
+    # two-handed blast: crouch gathering both hands, shove them forward, slide back
+    twin=[
+        dict(dy=3, lag=1, lean=0, hx=-1, th=0.6, wf=0, near_foot=(6, 16), far_foot=(-5, 16), near_arm=((-2, 3), (1, 5)), far_arm=((-1, 3), (2, 5))),
+        dict(dy=1, lag=2, lean=3, hx=1, th=2.0, wf=0, near_foot=(7, 16), far_foot=(-7, 16), near_arm=((6, -1), (11, -1)), far_arm=((6, 1), (11, 1))),
+        dict(dy=1, lag=0, lean=0, hx=-3, th=3.4, wf=0, near_foot=(5, 16), far_foot=(-6, 16), near_arm=((5, -2), (9, -3)), far_arm=((5, 0), (9, 0))),
+    ],
+)
+
+
+def attack_pose(kind, t):
+    keys = [READY] + ATTACKS[kind] + [READY, READY]
+    for i in range(len(keys) - 1):
+        t0, t1 = ATK_TIMES[i], ATK_TIMES[i + 1]
+        if t0 <= t <= t1:
+            u = (t - t0) / (t1 - t0)
+            u = u * u * (3 - 2 * u)
+            pose = {k: _mix(keys[i][k], keys[i + 1][k], u) for k in READY}
+            for k in ('dy', 'lag', 'wf', 'lean', 'hx'):
+                pose[k] = round(pose[k])
+            return pose
+    return READY
+
+P = dict(
+    hair='#b5263c', hair_d='#7c172e', skin='#ffe2d2', skin_d='#dba898', eye='#e0283c', ink='#2b2433',
+    lip='#b8756b', white='#fbfbff', white_d='#bfc5df', grey='#e3e6f2', lens='#ff8fb5', ear_in='#f0527a',
+    sleeve='#f7a3c0', sleeve_d='#d6789c', strap='#6b4033', buckle='#f2d9a0', navy='#2a3157',
+    tail='#f58fb0', tail_d='#d6789c', red='#e0364f',
+)
+
+
+def render(f):
+    return draw(run_pose(f))
+
+
+def render_attack(kind, i):
+    return draw(attack_pose(kind, i / ATK_N))
+
+
+def draw(pose):
+    buf = {}
+    dy, lag, th = pose['dy'], pose['lag'], pose['th']
+
+    def part(pix, color):
+        for p in pix:
+            buf[p] = P[color]
+
+    def tone(pix, base, color):
+        for p in pix:
+            if buf.get(p) == P[base]:
+                buf[p] = P[color]
+
+    def px(x, y, color):
+        buf[(x, y)] = P[color]
+
+    def leg(foot, hip, far):
+        fx, fy = foot
+        grounded = fy >= 15.5
+        ay = 29 + fy
+        ankle = (hip[0] + fx, ay - 2)
+        bend = 3.5 if fy < 12 else 1.5
+        knee = ((hip[0] + ankle[0]) / 2 + bend, (hip[1] + ankle[1]) / 2 - (1 if fy < 9 else 0))
+        sock = 'white_d' if far else 'white'
+        whole = stroke(hip, knee, 1.5, 1.2) | stroke(knee, ankle, 1.1, 0.9)
+        part(whole, sock)
+        if not far:
+            tone(whole - shift(whole, 1, 0), 'white', 'white_d')                      # shaded back edge
+        part(stroke(hip, ((hip[0] * 3 + knee[0]) / 4, (hip[1] * 3 + knee[1]) / 4), 1.6), 'skin_d' if far else 'skin')   # thigh above the stocking
+        ax, ayy = round(ankle[0]), round(ankle[1])
+        # sneaker: pale upper, navy sole, points along the direction the foot travels
+        tilt = 0 if grounded else (-1 if fx > 0 else 1)
+        col = 'white_d' if far else 'grey'
+        for sx in range(-1, 5):
+            sy = ayy + 1 + round(tilt * sx / 3)
+            px(ax + sx, sy, col); px(ax + sx, sy + 1, 'navy')
+        px(ax + 4, ayy + 1 + round(tilt), 'red')
+
+    def arm(rel, sh, far):
+        elbow = (sh[0] + rel[0][0], sh[1] + rel[0][1])
+        hand = (sh[0] + rel[1][0], sh[1] + rel[1][1])
+        sleeve = stroke(sh, elbow, 1.6, 2.0) | stroke(elbow, hand, 2.0, 2.2)
+        part(sleeve, 'sleeve_d' if far else 'sleeve')
+        if not far:
+            tone(sleeve - shift(sleeve, 0, -1), 'sleeve', 'sleeve_d')
+            part(ell(sh[0], sh[1], 1.8, 1.6), 'white')                               # white shoulder
+        cuff = ell(hand[0] + 0.5, hand[1] + 0.5, 2.3, 2.1)                            # puffy white cuff
+        part(cuff, 'white_d' if far else 'white')
+        if not far:
+            tone(cuff - shift(cuff, 0, -1), 'white', 'white_d')
+        part(ell(hand[0] + 3, hand[1] + 1, 1.0, 1.0), 'white_d' if far else 'grey')    # glove
+
+    hip = (22 + pose.get('hx', 0), 29 + dy)
+    lean = pose['lean']
+    tx = hip[0] + lean
+    hc = (tx + 2, 14 + dy)
+    hl = lag - dy                               # trailing parts follow the body a frame late
+    a1, a2 = math.sin(th * 2) * 1.5, math.cos(th * 2) * 1.5
+
+    # back layers: far ear, long hair streaming behind, tail
+    part(stroke((hc[0] + 2, hc[1] - 6), (hc[0] + 1, hc[1] - 11 + hl), 1.1, 0.9), 'white_d')
+    hair_back = poly([(hc[0] - 5, hc[1] - 4), (hc[0] - 11, hc[1] + 2 + hl), (tx - 14 - a1, 24 + dy + hl), (tx - 19 - a2, 29 + dy + a1), (tx - 20 - a2, 33 + dy + a1),
+                      (tx - 14 - a1, 29 + dy + a2 / 2), (tx - 8, 26 + dy), (tx - 5, 23 + dy), (tx - 2, 20 + dy), (hc[0] - 2, hc[1] + 4)])
+    part(hair_back, 'hair')
+    tone(hair_back - shift(hair_back, 0, -2), 'hair', 'hair_d')
+    tone(stroke((hc[0] - 8, hc[1] + 3 + hl), (tx - 17 - a2, 30 + dy + a1), 0.5), 'hair', 'hair_d')
+    sway = round(a1)
+    t0, t1, t2 = (hip[0] - 3, 30 + dy), (hip[0] - 8, 35 + dy + sway), (hip[0] - 12, 33 + dy - sway)
+    part(stroke(t0, t1, 0.8) | stroke(t1, t2, 0.8), 'tail')
+    tone(stroke(t0, t1, 0.8) - shift(stroke(t0, t1, 0.8), 0, -1), 'tail', 'tail_d')
+
+    arm(pose['far_arm'], (tx + 2, 21 + dy), True)
+    leg(pose['far_foot'], (hip[0] - 1, hip[1]), True)
+
+    # torso: high collar, white jacket, harness, belt, short skirt
+    part(rect(tx - 1, 19 + dy, tx + 3, 20 + dy), 'white')
+    px(tx + 3, 19 + dy, 'lens'); px(tx + 3, 20 + dy, 'lens')
+    body = poly([(tx - 3, 20 + dy), (tx + 3, 20 + dy), (tx + 4, 22 + dy), (tx + 4, 26 + dy), (tx - 3, 26 + dy)])
+    part(body, 'white')
+    tone(rect(tx - 3, 20 + dy, tx - 2, 26 + dy), 'white', 'white_d')
+    for i in range(5):                                                               # harness strap
+        px(tx - 1 + i, 21 + dy + i, 'strap')
+    part(rect(tx - 3, 26 + dy, tx + 4, 26 + dy), 'strap')
+    px(tx + 3, 26 + dy, 'buckle')
+    skirt = poly([(hip[0] - 4, 27 + dy), (hip[0] + 3, 27 + dy), (hip[0] + 4, 31 + dy), (hip[0] - 5, 31 + dy)])
+    part(skirt, 'white')
+    tone(skirt - shift(skirt, 0, -1), 'white', 'white_d')
+    part(rect(hip[0] - 3, 28 + dy, hip[0] + 3, 28 + dy), 'strap')                     # hip belt
+    px(hip[0] + 1, 28 + dy, 'buckle')
+    part(rect(hip[0] - 6, 28 + dy, hip[0] - 4, 30 + dy), 'grey')                      # pouch
+    px(hip[0] - 5, 29 + dy, 'red')
+    px(hip[0] + 3, 29 + dy, 'ear_in'); px(hip[0] + 3, 30 + dy, 'tail')                # bunny charm
+
+    leg(pose['near_foot'], hip, False)
+
+    # head in profile
+    hair = ell(hc[0] - 1, hc[1], 6.5, 6.2) | poly([(hc[0] - 7, hc[1]), (hc[0] - 8, hc[1] + 6), (hc[0] - 5, hc[1] + 8), (hc[0] - 2, hc[1] + 7), (hc[0] - 2, hc[1])])
+    part(hair, 'hair')
+    tone(hair - shift(hair, 1, -2), 'hair', 'hair_d')
+    face = (ell(hc[0] + 2, hc[1] + 2, 4.2, 4.2) & rect(hc[0], hc[1] - 1, hc[0] + 7, hc[1] + 7))
+    part(face, 'skin')
+    px(hc[0] + 6, hc[1] + 3, 'skin')                                                   # nose
+    tone(rect(hc[0], hc[1] + 5, hc[0] + 2, hc[1] + 7), 'skin', 'skin_d')
+    bangs = (ell(hc[0], hc[1] - 2, 6.5, 4.5) & rect(hc[0] - 7, hc[1] - 6, hc[0] + 6, hc[1] + 0)) | rect(hc[0] + 4, hc[1], hc[0] + 5, hc[1] + 1)
+    part(bangs, 'hair')
+    lock = poly([(hc[0] - 2, hc[1]), (hc[0] + 1, hc[1]), (hc[0], hc[1] + 5), (hc[0] - 1, hc[1] + 9 + hl), (hc[0] - 2, hc[1] + 9 + hl)])   # long side lock
+    part(lock, 'hair')
+    tone(lock - shift(lock, 1, 0), 'hair', 'hair_d')
+    part(rect(hc[0] + 2, hc[1] + 1, hc[0] + 4, hc[1] + 1), 'ink')                      # lash
+    px(hc[0] + 3, hc[1] + 2, 'eye'); px(hc[0] + 3, hc[1] + 3, 'eye'); px(hc[0] + 4, hc[1] + 2, 'ink')
+    px(hc[0] + 3, hc[1] + 5, 'lip'); px(hc[0] + 4, hc[1] + 5, 'lip')                   # closed mouth
+    # goggles pushed up on the forehead, strap around the head
+    part(rect(hc[0] - 7, hc[1] - 4, hc[0], hc[1] - 4), 'white_d')
+    part(rect(hc[0] + 1, hc[1] - 6, hc[0] + 5, hc[1] - 3), 'white')
+    part(rect(hc[0] + 2, hc[1] - 5, hc[0] + 4, hc[1] - 4), 'lens')
+    px(hc[0] + 5, hc[1] - 6, 'white_d'); px(hc[0] + 1, hc[1] - 3, 'white_d')
+    # near bunny ear: white shell, pink inside, tipped back and trailing a frame
+    tip = (hc[0] - 4, hc[1] - 11 + hl)
+    part(stroke((hc[0] - 2, hc[1] - 6), tip, 1.5, 1.1), 'white')
+    part(stroke((hc[0] - 2.5, hc[1] - 8), (tip[0] + 0.3, tip[1] + 1), 0.5), 'ear_in')
+    part(rect(hc[0] - 3, hc[1] - 6, hc[0] - 1, hc[1] - 5), 'white_d')                  # ear mount
+
+    arm(pose['near_arm'], (tx - 2, 21 + dy), False)
+
+    img = Image.new('RGBA', (SIZE, SIZE), (0, 0, 0, 0))
+    for (x, y), col in buf.items():
+        if 0 <= x < SIZE and 0 <= y < SIZE:
+            img.putpixel((int(x), int(y)), tuple(int(col[i:i + 2], 16) for i in (1, 3, 5)) + (255,))
+    return img
+
+
+if __name__ == '__main__':
+    import sys
+    frames = [render(f) for f in range(N)] if len(sys.argv) < 3 else [render_attack(sys.argv[2], i) for i in range(ATK_N)]
+    prev = Image.new('RGBA', (SIZE * 6, SIZE * 2), (126, 132, 150, 255))
+    for i, fr in enumerate(frames):
+        prev.alpha_composite(fr, ((i % 6) * SIZE, (i // 6) * SIZE))
+    prev.resize((SIZE * 6 * 4, SIZE * 2 * 4), Image.NEAREST).save(sys.argv[1])

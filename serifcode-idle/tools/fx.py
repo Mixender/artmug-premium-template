@@ -133,4 +133,25 @@ def thrust():
     return frames
 
 
-SHEETS = dict(slash=slash, rise=rise, thrust=thrust, spark=spark, burst=burst)
+def bolt():
+    """키요's ranged shot: a white-hot core with a flickering pink tail, flying right. 4 looping frames, 32x32."""
+    frames = []
+    for i in range(4):
+        buf = {}
+        w = (0, 1, 0, -1)[i]
+        for k, (x0, x1, yy) in enumerate([(2, 14, -3 + w), (0, 16, 0), (3, 13, 3 - w)]):      # tail streaks
+            for p in stroke((x0 + (i * 3 + k * 2) % 5, 16 + yy), (x1, 16 + yy * 0.5), 0.5, 1.0):
+                buf[p] = 'pink_d'
+        for p in stroke((10, 16), (22, 16), 1.5, 3.4):
+            buf[p] = 'pink'
+        for p in ell(23, 16, 4.2 + (i % 2) * 0.6, 3.6):
+            buf[p] = 'pink'
+        for p in ell(24, 16, 2.6, 2.0 + (i % 2) * 0.5):
+            buf[p] = 'white'
+        for x, y in [(29, 16), (27, 12 - w), (27, 20 + w)]:
+            buf[(x, y)] = 'white'
+        frames.append(_img(32, buf))
+    return frames
+
+
+SHEETS = dict(bolt=bolt, slash=slash, rise=rise, thrust=thrust, spark=spark, burst=burst)

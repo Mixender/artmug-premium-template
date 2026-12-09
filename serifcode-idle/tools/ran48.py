@@ -10,7 +10,7 @@ from ran64 import ell, ring, stroke, poly, rect, shift
 N, SIZE = 12, 48          # frames in the run cycle, canvas size
 P = dict(
     hair='#ee6fb0', hair_d='#b8457f', skin='#ffe2d2', skin_d='#dba898', eye='#f7c93e', ink='#2b2433',
-    mouth='#c9304a', clip='#e0364f', halo='#f7c93e', coat='#fbfbff', coat_d='#b9bfdd',
+    lip='#b8756b', clip='#e0364f', halo='#f7c93e', coat='#fbfbff', coat_d='#b9bfdd',
     top='#3b3a4c', badge='#f5d142', denim='#6f8fc4', denim_d='#4b659a', shark='#a9c1ea', shark_d='#7c97c8',
     wing='#f7f8ff', wing_d='#bcc3e3', gold='#f7c93e', white='#ffffff',
 )
@@ -207,7 +207,7 @@ def draw(pose):
     part(bangs, 'hair')
     part(rect(hc[0] + 2, hc[1] + 1, hc[0] + 4, hc[1] + 1), 'ink')                      # lash
     px(hc[0] + 3, hc[1] + 2, 'eye'); px(hc[0] + 3, hc[1] + 3, 'eye'); px(hc[0] + 4, hc[1] + 2, 'ink')
-    px(hc[0] + 4, hc[1] + 5, 'mouth')                                                  # small smile, no teeth
+    px(hc[0] + 3, hc[1] + 5, 'lip'); px(hc[0] + 4, hc[1] + 5, 'lip')                   # closed mouth
     part(rect(hc[0] - 2, hc[1] - 4, hc[0] - 1, hc[1] - 4), 'clip')
     px(hc[0], hc[1] - 7, 'hair'); px(hc[0] + 1, hc[1] - 8, 'hair')                     # ahoge
 

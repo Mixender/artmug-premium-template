@@ -2,7 +2,7 @@
 
 Shares the motion (stride, attack key poses, timing) with ran48.py and only draws a different
 character: long dark-red hair, bunny-ear headgear, goggles, white jacket with pink sleeves,
-white stockings and sneakers, pink tail.
+white stockings and sneakers, a pink water tank on her back.
 """
 import math
 from PIL import Image
@@ -51,7 +51,7 @@ P = dict(
     hair='#b5263c', hair_d='#7c172e', skin='#ffe2d2', skin_d='#dba898', eye='#e0283c', ink='#2b2433',
     lip='#b8756b', white='#fbfbff', white_d='#bfc5df', grey='#e3e6f2', lens='#ff8fb5', ear_in='#f0527a',
     sleeve='#f7a3c0', sleeve_d='#d6789c', strap='#6b4033', buckle='#f2d9a0', navy='#2a3157',
-    tail='#f58fb0', tail_d='#d6789c', red='#e0364f',
+    tank='#ff7fae', tank_d='#d9548a', tank_l='#ffd0e2', red='#e0364f',
 )
 
 
@@ -138,10 +138,16 @@ def draw(pose):
     for x in range(bx0, bx1 + 1):                                     # hem cut in even steps
         if (x - bx0) % 3 == 1:
             buf.pop((x, hem), None)
-    sway = sw
-    t0, t1, t2 = (hip[0] - 3, 30 + dy), (hip[0] - 8, 35 + dy + sway), (hip[0] - 12, 33 + dy - sway)
-    part(stroke(t0, t1, 0.8) | stroke(t1, t2, 0.8), 'tail')
-    tone(stroke(t0, t1, 0.8) - shift(stroke(t0, t1, 0.8), 0, -1), 'tail', 'tail_d')
+    # pink water tank strapped to her back: white caps top and bottom, glassy highlight
+    tk = (tx - 8, 20 + dy)
+    tank = rect(tk[0], tk[1] + 1, tk[0] + 4, tk[1] + 9)
+    part(tank, 'tank')
+    tone(rect(tk[0], tk[1] + 1, tk[0], tk[1] + 9), 'tank', 'tank_d')
+    tone(rect(tk[0], tk[1] + 7, tk[0] + 4, tk[1] + 9), 'tank', 'tank_d')            # water line
+    part(rect(tk[0] + 3, tk[1] + 2, tk[0] + 3, tk[1] + 5), 'tank_l')
+    part(rect(tk[0], tk[1], tk[0] + 4, tk[1]) | rect(tk[0], tk[1] + 10, tk[0] + 4, tk[1] + 10), 'white')
+    part(rect(tk[0] + 1, tk[1] - 1, tk[0] + 3, tk[1] - 1), 'white_d')
+    px(tk[0] + 5, tk[1] + 2, 'white_d'); px(tk[0] + 5, tk[1] + 8, 'white_d')        # frame brackets to the jacket
 
     arm(pose['far_arm'], (tx + 2, 21 + dy), True)
     leg(pose['far_foot'], (hip[0] - 1, hip[1]), True)
@@ -163,7 +169,7 @@ def draw(pose):
     px(hip[0] + 1, 28 + dy, 'buckle')
     part(rect(hip[0] - 6, 28 + dy, hip[0] - 4, 30 + dy), 'grey')                      # pouch
     px(hip[0] - 5, 29 + dy, 'red')
-    px(hip[0] + 3, 29 + dy, 'ear_in'); px(hip[0] + 3, 30 + dy, 'tail')                # bunny charm
+    px(hip[0] + 3, 29 + dy, 'ear_in'); px(hip[0] + 3, 30 + dy, 'sleeve')                # bunny charm
 
     leg(pose['near_foot'], hip, False)
 

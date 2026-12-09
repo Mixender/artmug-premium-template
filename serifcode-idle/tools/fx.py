@@ -55,26 +55,26 @@ def slash():
     return frames
 
 
-def spark():
-    """Impact: a flash, a shock ring and shards bursting outward. 6 frames, 48x48."""
+def spark(ring_c='gold', shard_c='gold_l', fade_c='gold_d', core_c='white'):
+    """Impact: a flash, a shock ring and shards bursting outward. 6 frames, 48x48. Colours can be swapped per attacker."""
     frames = []
     for i in range(6):
         buf = {}
         r = 3 + i * 4
         if 1 <= i <= 4:                                     # shock ring
             for p in ring(24, 24, r, r, 1.4 if i < 3 else 0.9):
-                buf[p] = 'gold' if i < 4 else 'gold_d'
+                buf[p] = ring_c if i < 4 else fade_c
         for k in range(8):                                  # shards
             a = math.pi * 2 * k / 8 + 0.3
             d0, d1 = (r * 0.5, r + 4 + (k % 2) * 4) if i < 4 else (r + (k % 2) * 4, r + 5 + (k % 2) * 4)
             pts = stroke((24 + math.cos(a) * d0, 24 + math.sin(a) * d0), (24 + math.cos(a) * d1, 24 + math.sin(a) * d1), 1.0 if i < 3 else 0.5, 0.4)
             for p in pts:
-                buf[p] = 'gold_l' if i < 4 else 'gold_d'
+                buf[p] = shard_c if i < 4 else fade_c
         if i < 3:                                           # white-hot core
             for p in ell(24, 24, [6, 5, 3][i], [6, 5, 3][i]):
-                buf[p] = 'white'
+                buf[p] = core_c
             for p in stroke((24 - 12 + i * 2, 24), (24 + 12 - i * 2, 24), 1.0) | stroke((24, 12 + i * 2), (24, 36 - i * 2), 1.0):
-                buf[p] = 'white'
+                buf[p] = core_c
         frames.append(_img(48, buf))
     return frames
 
@@ -154,4 +154,9 @@ def bolt():
     return frames
 
 
-SHEETS = dict(bolt=bolt, slash=slash, rise=rise, thrust=thrust, spark=spark, burst=burst)
+def spark_red():
+    """키요's hit spark: the same burst in reds."""
+    return spark('red', 'red', 'red_d', 'red_l')
+
+
+SHEETS = dict(bolt=bolt, sparkRed=spark_red, slash=slash, rise=rise, thrust=thrust, spark=spark, burst=burst)

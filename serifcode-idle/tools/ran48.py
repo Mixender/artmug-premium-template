@@ -12,7 +12,7 @@ P = dict(
     hair='#ee6fb0', hair_d='#b8457f', skin='#ffe2d2', skin_d='#dba898', eye='#f7c93e', ink='#2b2433',
     mouth='#c9304a', clip='#e0364f', halo='#f7c93e', coat='#fbfbff', coat_d='#b9bfdd',
     top='#3b3a4c', badge='#f5d142', denim='#6f8fc4', denim_d='#4b659a', shark='#a9c1ea', shark_d='#7c97c8',
-    wing='#eef0ff', wing_d='#a9b0d6', gold='#f7c93e', white='#ffffff',
+    wing='#f7f8ff', wing_d='#bcc3e3', gold='#f7c93e', white='#ffffff',
 )
 # ankle position relative to the hip through one stride (x forward, y down)
 FOOT = [(10, 13), (4, 16), (-4, 16), (-11, 11), (-12, 4), (-5, 6), (5, 8), (11, 10)]
@@ -100,23 +100,19 @@ def draw(pose):
     # back layers: far hair loop, wing, coat tail
     part(ring(hc[0] + 4, hc[1] - 6 + (lag - dy), 3.2, 3.4, 1.4), 'hair_d')
     wf = pose['wf']
-    # bat-style wing in white, as in the character art: an arm rising to a pointed wrist, three
-    # finger tips fanning back and down, and a deeply scalloped membrane edge between them.
-    # It spreads behind the back, above the streaming coat, so its outline reads against the background.
+    # soft feathered wing: a fluffy rounded shoulder, a row of small covert feathers, and long
+    # round-ended flight feathers layered beneath, each with a shaded lower rim.
     root = (tx - 4, 23 + dy)
-    peak = (-9, -6 + wf)
-    tips = [(-18, -2 + wf), (-16, 5 + wf), (-10, 9 + wf)]
-    dips = [(-12, 0 + wf), (-11, 4 + wf), (-6, 5)]
 
-    def bat(ox, oy):
-        pts = [(1, -1), peak, tips[0], dips[0], tips[1], dips[1], tips[2], dips[2], (1, 4)]
-        return poly([(root[0] + x + ox, root[1] + y + oy) for x, y in pts])
+    def lobe(pix):
+        part(pix, 'wing')
+        tone(pix - shift(pix, 0, -1), 'wing', 'wing_d')
 
-    wing = bat(0, 0)
-    part(wing, 'wing')
-    tone(wing - shift(wing, 0, -1), 'wing', 'wing_d')                                   # scalloped lower edge
-    for t in tips:                                                                      # finger bones
-        tone(stroke((root[0] + peak[0], root[1] + peak[1]), (root[0] + t[0], root[1] + t[1]), 0.5), 'wing', 'wing_d')
+    for ex, ey in [(-6, 9), (-10, 8 + wf), (-13, 6 + wf), (-15, 3 + wf), (-16, -1 + wf)]:   # flight feathers, lowest first
+        lobe(stroke((root[0] - 3, root[1]), (root[0] + ex, root[1] + ey), 1.7, 1.5))
+    for cx, cy in [(-4, 4), (-7, 3 + wf), (-9, 1 + wf)]:                                     # coverts
+        lobe(ell(root[0] + cx, root[1] + cy, 2.4, 2.0))
+    lobe(ell(root[0] - 5, root[1] - 2 + wf * 0.5, 5.5, 3.4))                                 # fluffy shoulder
     a1, a2 = math.sin(th * 2) * 1.5, math.cos(th * 2) * 1.5
     coat = poly([(tx - 1, 20 + dy), (tx - 5, 21 + dy), (13 - a1, 29 + dy), (7 - a2, 38 + a1 / 2), (11 - a2, 41), (17 - a1, 39 + a2 / 2), (hip[0] - 2, 31 + dy), (tx - 2, 23 + dy)])
     part(coat, 'coat')

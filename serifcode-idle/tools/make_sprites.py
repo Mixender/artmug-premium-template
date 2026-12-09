@@ -162,7 +162,7 @@ def main():
     for name, c in CHARS.items():
         frames = [ran48.render(f) for f in range(ran48.N)] if name == 'rurikawa-ran' else [render(c, f) for f in range(N)]
         size = frames[0].width
-        sheet = Image.new('RGBA', (size * N, size), (0, 0, 0, 0))
+        sheet = Image.new("RGBA", (size * len(frames), size), (0, 0, 0, 0))
         for i, fr in enumerate(frames):
             sheet.paste(fr, (i * size, 0))
         sheet.save(os.path.join(ROOT, 'sprites', f'{name}-run.png'))

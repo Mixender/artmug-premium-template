@@ -124,11 +124,20 @@ def draw(pose):
 
     # back layers: far ear, long hair streaming behind, tail
     part(stroke((hc[0] + 2, hc[1] - 6), (hc[0] + 1, hc[1] - 11 + hl), 1.1, 0.9), 'white_d')
-    hair_back = poly([(hc[0] - 5, hc[1] - 4), (hc[0] - 11, hc[1] + 2 + hl), (tx - 14 - a1, 24 + dy + hl), (tx - 19 - a2, 29 + dy + a1), (tx - 20 - a2, 33 + dy + a1),
-                      (tx - 14 - a1, 29 + dy + a2 / 2), (tx - 8, 26 + dy), (tx - 5, 23 + dy), (tx - 2, 20 + dy), (hc[0] - 2, hc[1] + 4)])
+    # long hair fanning out wide behind her: a core mass plus separate tapering locks whose
+    # tips spread from above shoulder height down to the knees, each swaying on its own beat
+    hair_back = poly([(hc[0] - 5, hc[1] - 4), (hc[0] - 11, hc[1] + 1 + hl), (tx - 12, 24 + dy + hl), (tx - 10, 30 + dy), (tx - 5, 27 + dy), (tx - 2, 20 + dy), (hc[0] - 2, hc[1] + 4)])
+    roots = [(hc[0] - 8, hc[1] + 1), (hc[0] - 8, hc[1] + 4), (tx - 8, 22 + dy), (tx - 8, 25 + dy), (tx - 7, 27 + dy), (tx - 5, 27 + dy)]
+    tips = [(-19, 12), (-21, 19), (-21, 26), (-19, 32), (-15, 37), (-10, 39)]
+    locks = set()
+    for k, (root, (ex, ey)) in enumerate(zip(roots, tips)):
+        sw = math.sin(th * 2 + k * 1.1) * 1.5
+        mid = ((root[0] + tx + ex) / 2 - 1, (root[1] + ey + dy) / 2 + hl - 1)
+        tip = (tx + ex - abs(sw) * 0.5, ey + dy + hl + sw)
+        locks |= stroke(root, mid, 2.6, 1.9) | stroke(mid, tip, 1.9, 0.6)
+    hair_back |= locks
     part(hair_back, 'hair')
     tone(hair_back - shift(hair_back, 0, -2), 'hair', 'hair_d')
-    tone(stroke((hc[0] - 8, hc[1] + 3 + hl), (tx - 17 - a2, 30 + dy + a1), 0.5), 'hair', 'hair_d')
     sway = round(a1)
     t0, t1, t2 = (hip[0] - 3, 30 + dy), (hip[0] - 8, 35 + dy + sway), (hip[0] - 12, 33 + dy - sway)
     part(stroke(t0, t1, 0.8) | stroke(t1, t2, 0.8), 'tail')

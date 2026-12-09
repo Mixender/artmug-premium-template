@@ -10,6 +10,7 @@ import base64, io, math, os, re
 from PIL import Image
 import ran48
 import fx
+import monsters
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 N, SIZE = 8, 32
@@ -188,9 +189,11 @@ def main():
 
     atk = export('rurikawa-ran-attack', [ran48.render_attack(i) for i in range(4)], 8)
     effects = ', '.join('%s: %s' % (k, export('fx-' + k, make(), 6)) for k, make in fx.SHEETS.items())
+    mons = ', '.join(export('monster-' + k, make(), 8) for k, make in monsters.NORMAL.items())
+    boss = export('monster-boss', monsters.boss(), 6)
     html_path = os.path.join(ROOT, 'index.html')
     html = open(html_path, encoding='utf-8').read()
-    block = "/*SPRITES*/ const RUN_SHEETS = { a: '%s', b: '%s' }, RUN_SIZE = { a: 48, b: 32 }, ATK_SHEET = %s, FX_SHEETS = { %s }; /*END*/" % (embed['rurikawa-ran'], embed['member-b'], atk, effects)
+    block = "/*SPRITES*/ const RUN_SHEETS = { a: '%s', b: '%s' }, RUN_SIZE = { a: 48, b: 32 }, ATK_SHEET = %s, FX_SHEETS = { %s }, MON_SHEETS = [%s], BOSS_SHEET = %s; /*END*/" % (embed['rurikawa-ran'], embed['member-b'], atk, effects, mons, boss)
     if '/*SPRITES*/' in html:
         html = re.sub(r'/\*SPRITES\*/.*?/\*END\*/', lambda m: block, html, flags=re.S)
         open(html_path, 'w', encoding='utf-8').write(html)

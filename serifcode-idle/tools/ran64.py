@@ -186,7 +186,7 @@ def render(f):
     grid(['KKKK.', 'KEEWK', 'KEOEK', 'KEOEE', '.EEE.'], 29, 22 + hy, key)
     grid(['KKKK', 'EEWK', 'EOEK', 'EOEE', '.EE.'], 38, 22 + hy, key)
     grid(['PP'], 28, 28 + hy, key); grid(['PP'], 41, 28 + hy, key)
-    grid(['KKKKKK', 'WMWMWM', '.MMMM.'], 33, 28 + hy, key)
+    grid(['KKKKKK', '.MMMM.'], 33, 28 + hy, key)
     grid(['RRRR', 'RLLR', '.RR.'], 24, 14 + hy, dict(R='clip', L='clip_l'))          # hair clip
     part(stroke((32, 10 + hy), (35, 6 + hy), 1.0, 0.5), 'hair')                      # ahoge
     part(rect(30, 32 + hy, 36, 33 + hy), 'ink'); buf[(33, 33 + hy)] = P['white']     # choker

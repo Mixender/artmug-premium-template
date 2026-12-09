@@ -100,9 +100,19 @@ def draw(pose):
     # back layers: far hair loop, wing, coat tail
     part(ring(hc[0] + 4, hc[1] - 6 + (lag - dy), 3.2, 3.4, 1.4), 'hair_d')
     wf = pose['wf']
-    root = (tx - 3, 23 + dy)
-    for tip, col in [((6, 15 + wf * 2), 'wing'), ((4, 20 + wf * 2), 'wing'), ((6, 25 + wf), 'wing_d')]:
-        part(stroke(root, tip, 2.0, 0.6), col)
+    # wing as in the character art: a rounded shoulder with long, separate feathers sweeping
+    # back and down, longest in the middle. The far wing shows as a darker sliver behind it.
+    root = (tx - 3, 21 + dy)
+    tips = [(-16, -4 + wf), (-19, 2 + wf), (-19, 8 + wf * 2), (-16, 13 + wf * 2), (-12, 17 + wf)]
+    for tx_, ty_ in tips[1:4]:
+        part(stroke((root[0] - 2, root[1] - 3), (root[0] + tx_ - 1, root[1] + ty_ - 3), 1.8, 0.5), 'wing_d')
+    for tx_, ty_ in tips:
+        feather = stroke(root, (root[0] + tx_, root[1] + ty_), 2.2, 0.6)
+        part(feather, 'wing')
+        tone(feather - shift(feather, 0, -1), 'wing', 'wing_d')
+    shoulder = ell(root[0] - 4, root[1] - 1, 4.5, 3.2)
+    part(shoulder, 'wing')
+    tone(shoulder - shift(shoulder, 0, -1), 'wing', 'wing_d')
     a1, a2 = math.sin(th * 2) * 1.5, math.cos(th * 2) * 1.5
     coat = poly([(tx - 1, 20 + dy), (tx - 5, 21 + dy), (13 - a1, 29 + dy), (7 - a2, 38 + a1 / 2), (11 - a2, 41), (17 - a1, 39 + a2 / 2), (hip[0] - 2, 31 + dy), (tx - 2, 23 + dy)])
     part(coat, 'coat')
@@ -137,7 +147,7 @@ def draw(pose):
     part(bangs, 'hair')
     part(rect(hc[0] + 2, hc[1] + 1, hc[0] + 4, hc[1] + 1), 'ink')                      # lash
     px(hc[0] + 3, hc[1] + 2, 'eye'); px(hc[0] + 3, hc[1] + 3, 'eye'); px(hc[0] + 4, hc[1] + 2, 'ink')
-    px(hc[0] + 4, hc[1] + 5, 'mouth'); px(hc[0] + 5, hc[1] + 5, 'white')               # open grin with a fang
+    px(hc[0] + 4, hc[1] + 5, 'mouth')                                                  # small smile, no teeth
     part(rect(hc[0] - 2, hc[1] - 4, hc[0] - 1, hc[1] - 4), 'clip')
     px(hc[0], hc[1] - 7, 'hair'); px(hc[0] + 1, hc[1] - 8, 'hair')                     # ahoge
 

@@ -12,7 +12,7 @@ P = dict(
     hair='#ee6fb0', hair_d='#b8457f', skin='#ffe2d2', skin_d='#dba898', eye='#f7c93e', ink='#2b2433',
     mouth='#c9304a', clip='#e0364f', halo='#f7c93e', coat='#fbfbff', coat_d='#b9bfdd',
     top='#3b3a4c', badge='#f5d142', denim='#6f8fc4', denim_d='#4b659a', shark='#a9c1ea', shark_d='#7c97c8',
-    wing='#f4f6ff', wing_d='#b9bfdd', gold='#f7c93e', white='#ffffff',
+    wing='#eef0ff', wing_d='#a9b0d6', gold='#f7c93e', white='#ffffff',
 )
 # ankle position relative to the hip through one stride (x forward, y down)
 FOOT = [(10, 13), (4, 16), (-4, 16), (-11, 11), (-12, 4), (-5, 6), (5, 8), (11, 10)]
@@ -100,19 +100,23 @@ def draw(pose):
     # back layers: far hair loop, wing, coat tail
     part(ring(hc[0] + 4, hc[1] - 6 + (lag - dy), 3.2, 3.4, 1.4), 'hair_d')
     wf = pose['wf']
-    # wing as in the character art: a rounded shoulder with long, separate feathers sweeping
-    # back and down, longest in the middle. The far wing shows as a darker sliver behind it.
-    root = (tx - 3, 21 + dy)
-    tips = [(-9, -2 + wf), (-11, 1 + wf), (-11, 5 + wf), (-9, 8 + wf), (-6, 10 + wf)]
-    for tx_, ty_ in tips[1:4]:
-        part(stroke((root[0] - 2, root[1] - 2), (root[0] + tx_ - 1, root[1] + ty_ - 2), 1.3, 0.5), 'wing_d')
-    for tx_, ty_ in tips:
-        feather = stroke(root, (root[0] + tx_, root[1] + ty_), 1.7, 0.5)
-        part(feather, 'wing')
-        tone(feather - shift(feather, 0, -1), 'wing', 'wing_d')
-    shoulder = ell(root[0] - 3, root[1] - 1, 3.2, 2.4)
-    part(shoulder, 'wing')
-    tone(shoulder - shift(shoulder, 0, -1), 'wing', 'wing_d')
+    # bat-style wing in white, as in the character art: an arm rising to a pointed wrist, three
+    # finger tips fanning back and down, and a deeply scalloped membrane edge between them.
+    # It spreads behind the back, above the streaming coat, so its outline reads against the background.
+    root = (tx - 4, 23 + dy)
+    peak = (-9, -6 + wf)
+    tips = [(-18, -2 + wf), (-16, 5 + wf), (-10, 9 + wf)]
+    dips = [(-12, 0 + wf), (-11, 4 + wf), (-6, 5)]
+
+    def bat(ox, oy):
+        pts = [(1, -1), peak, tips[0], dips[0], tips[1], dips[1], tips[2], dips[2], (1, 4)]
+        return poly([(root[0] + x + ox, root[1] + y + oy) for x, y in pts])
+
+    wing = bat(0, 0)
+    part(wing, 'wing')
+    tone(wing - shift(wing, 0, -1), 'wing', 'wing_d')                                   # scalloped lower edge
+    for t in tips:                                                                      # finger bones
+        tone(stroke((root[0] + peak[0], root[1] + peak[1]), (root[0] + t[0], root[1] + t[1]), 0.5), 'wing', 'wing_d')
     a1, a2 = math.sin(th * 2) * 1.5, math.cos(th * 2) * 1.5
     coat = poly([(tx - 1, 20 + dy), (tx - 5, 21 + dy), (13 - a1, 29 + dy), (7 - a2, 38 + a1 / 2), (11 - a2, 41), (17 - a1, 39 + a2 / 2), (hip[0] - 2, 31 + dy), (tx - 2, 23 + dy)])
     part(coat, 'coat')

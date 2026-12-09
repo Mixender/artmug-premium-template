@@ -72,7 +72,7 @@
   .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .pick button { padding: 18px 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel-2); transition: transform 160ms var(--ease), border-color 160ms; }
   .pick button:hover { transform: translateY(-3px); border-color: rgba(255,255,255,.25); }
-  .pick img { display: block; width: 64px; height: 64px; margin: 0 auto; image-rendering: pixelated; }
+  .pick img { display: block; width: auto; height: 81px; margin: 0 auto; image-rendering: pixelated; }
   .pick b { display: block; font-size: 38px; line-height: 1.1; font-weight: 500; }
   .pick .pa b { font-family: Georgia, serif; color: var(--a); }
   .pick .pb b { font-family: ui-monospace, Menlo, monospace; color: var(--b); font-size: 32px; padding: 4px 0; }
@@ -301,15 +301,17 @@
   ];
   const LEGS = [['...KBBKKBBK.....', '...KKK..KKK.....'], ['....KBBBBK......', '....KKKKKK......']];
   const HAIR = {
-    a: ['....KKKKKK......', '...KHHHHHHK.....', '..KHHHHHHHHK....', '.KHHHHHHHHHHK...', '.KHHhHHHHHHHK...', '.KHhSSSSSSHHK...'],
     b: ['......KK........', '....KKHHKKK.....', '..KKHHHHHHHK....', '.KHHHHHHHHHHK...', '.KHHHHHhHHHHK...', '.KHhSSSSSSHHK...'],
   };
+  // 멤버 A: 전달받은 캐릭터 시안 기준 (분홍 고리 양갈래, 헤일로, 날개, 흰 가운, 상어 슬리퍼)
+  const A_TOP = ['.....Y..YYYYYYYY..Y.....', '......YY........YY......', '........YYYYYYYY........', '...........KK...........', '........KKKHHKKK........', '..KKK.KKHHHHHHHHKK.KKK..', '.KHHHKHHHHHHHHHHHHKHHHK.', 'KHKKHKHHHHHHHHHHHHKHKKHK', 'KHK.KHHRRHHHHHHHHHHK.KHK', 'KHKKHHHHHHHHHHHHHHHHKKHK', '.KHHKHHhSSHHhSSSHHHKHHK.', '..KKKHSEKSSSSSSEKSHKKK..', '....KHSEKSSSSSSEKSHK....', '....KHSSSSKMMKSSSSHK....', '.....KhSSSSSSSSSShK.....', '........KSKKKKSK........', '..FF.KKKSTTTTTTSKKK.FF..', '.FFFKWWWKTTTLTTKWWWKFFF.', 'FFFfKWWWKTTLLTTKWWWKfFFF', 'FFffKWWwWKSSSSKWwWWKffFF', '.FffKWWwWKDDDDKWwWWKffF.', '..ffKWWwKDDddDDKwWWKff..'];
+  const A_LEGS = [['....KWWwKSSKKSSKwWWK....', '....KWwKKSSKKSSKKwWK....', '.....KK.KYYKKYYK.KK.....', '.......KBBBKKBBBK.......', '.......KKKKKKKKKK.......'], ['....KWWwKKSSSSKKwWWK....', '....KWwK.KSSSSK.KwWK....', '.....KK..KYYYYK..KK.....', '........KBBBBBBK........', '........KKKKKKKK........']];
   const WEAPON = {
     a: ['....WW', '...WWw', '..WWw.', '.WWw..', '.Ww...', 'Kw....'],
     b: ['AAA', '.A.', '.A.', '.A.', '.A.', '.A.', 'AAA'],
   };
   const HERO_PAL = {
-    a: { K: '#1a1722', H: '#f2a7c3', h: '#d9799f', S: '#ffe3d1', E: '#3a2a4a', C: '#f7f1ff', c: '#cfc4ea', A: '#b06ff0', B: '#6b4a7a', W: '#ffffff', w: '#d9c7f2' },
+    a: { K: '#1a1722', Y: '#f5c542', H: '#ee6fb0', h: '#c4508f', S: '#ffe9dc', E: '#f5c542', W: '#ffffff', w: '#c9cde6', T: '#2c2c36', L: '#f5d142', D: '#6f8fc4', d: '#4f6ea3', B: '#9db8e6', R: '#e0364f', F: '#f1f3ff', f: '#bcc3e6', M: '#d8394f' },
     b: { K: '#1a1722', H: '#8fc7ff', h: '#5f97dd', S: '#ffe3d1', E: '#1f2a4a', C: '#3a3d5c', c: '#2a2c45', A: '#7fe0b0', B: '#565c88', W: '#ffffff', w: '#bfe8d6' },
   };
   const MON = [
@@ -333,7 +335,8 @@
     rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = white ? '#fff' : pal[ch]; g.fillRect(x, y, 1, 1); } }));
     return (baked[key] = c);
   }
-  const heroSprite = (o, frame) => bake('hero' + o + frame, HAIR[o].concat(BODY, LEGS[frame]), HERO_PAL[o]);
+  const HERO_SCALE = { a: 2, b: 3 };
+  const heroSprite = (o, frame) => bake('hero' + o + frame, o === 'a' ? A_TOP.concat(A_LEGS[frame]) : HAIR[o].concat(BODY, LEGS[frame]), HERO_PAL[o]);
   const weaponSprite = (o) => bake('weapon' + o, WEAPON[o], HERO_PAL[o]);
   const monPal = (hue) => ({ K: '#14131c', W: '#ffffff', M: `hsl(${hue} 55% 62%)`, m: `hsl(${hue} 48% 46%)`, R: '#ffd98a' });
   const monSprite = (mo, white) => mo.boss ? bake('boss', BOSS, monPal(350), white) : bake('mon' + mo.shape + mo.hue, MON[mo.shape], monPal(mo.hue), white);
@@ -358,10 +361,11 @@
     // 주인공
     ctx.imageSmoothingEnabled = false;
     const o = S.oshi || 'a', step2 = walking ? Math.floor(clock * 7) % 2 : 0, atkPose = lunge > 0;
-    const hx = W * HERO_X + (atkPose ? 6 : 0), hs = HERO_SIZE, hy = gy - hs - (step2 ? 3 : 0);
-    blit(heroSprite(o, step2), hx - hs / 2, hy, 3);
+    const hx = W * HERO_X + (atkPose ? 6 : 0), hs = HERO_SIZE, spr = heroSprite(o, step2), sc = HERO_SCALE[o];
+    const hy = gy - hs - (step2 ? 3 : 0);
+    blit(spr, hx - spr.width * sc / 2, gy - spr.height * sc - (step2 ? 2 : 0), sc);
     const wp = weaponSprite(o);
-    blit(wp, hx + (atkPose ? 16 : 8), hy + (atkPose ? 22 : 12) + (o === 'b' ? -2 : 0), 3);
+    blit(wp, hx + (o === 'a' ? 20 : 10) + (atkPose ? 8 : 0), hy + (o === 'a' ? 16 : 10) + (atkPose ? 10 : 0), o === 'a' ? 2 : 3);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     // 몬스터
     mons.forEach((mo) => {

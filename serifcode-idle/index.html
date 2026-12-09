@@ -353,7 +353,7 @@
     ctx.imageSmoothingEnabled = false;
     const o = S.oshi || 'a', atkPose = lunge > 0, frame = walking ? Math.floor(clock * 12) % 8 : 2;
     const hx = W * HERO_X + (atkPose ? 6 : 0);
-    if (runImg[o].complete && runImg[o].naturalWidth) { const fs = RUN_SIZE[o]; ctx.drawImage(runImg[o], frame * fs, 0, fs, fs, Math.round(hx - 48), Math.round(gy - 96), 96, 96); }
+    if (runImg[o].complete && runImg[o].naturalWidth) { const fs = RUN_SIZE[o]; ctx.drawImage(runImg[o], frame * fs, 0, fs, fs, Math.round(hx - 48), Math.round(gy - 96) + (fs === 48 ? 2 : 0), 96, 96); }
     if (atkPose) blit(weaponSprite(o), hx + 32, gy - 54, o === 'a' ? 3 : 3);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     // 몬스터

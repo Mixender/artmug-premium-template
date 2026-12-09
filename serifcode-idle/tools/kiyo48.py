@@ -124,21 +124,21 @@ def draw(pose):
 
     # back layers: far ear, long hair streaming behind, tail
     part(stroke((hc[0] + 2, hc[1] - 6), (hc[0] + 1, hc[1] - 11 + hl), 1.1, 0.9), 'white_d')
-    # long hair fanning out wide behind her: a core mass plus separate tapering locks whose
-    # tips spread from above shoulder height down to the knees, each swaying on its own beat
-    hair_back = poly([(hc[0] - 5, hc[1] - 4), (hc[0] - 11, hc[1] + 1 + hl), (tx - 12, 24 + dy + hl), (tx - 10, 30 + dy), (tx - 5, 27 + dy), (tx - 2, 20 + dy), (hc[0] - 2, hc[1] + 4)])
-    roots = [(hc[0] - 8, hc[1] + 1), (hc[0] - 8, hc[1] + 4), (tx - 8, 22 + dy), (tx - 8, 25 + dy), (tx - 7, 27 + dy), (tx - 5, 27 + dy)]
-    tips = [(-19, 12), (-21, 19), (-21, 26), (-19, 32), (-15, 37), (-10, 39)]
-    locks = set()
-    for k, (root, (ex, ey)) in enumerate(zip(roots, tips)):
-        sw = math.sin(th * 2 + k * 1.1) * 1.5
-        mid = ((root[0] + tx + ex) / 2 - 1, (root[1] + ey + dy) / 2 + hl - 1)
-        tip = (tx + ex - abs(sw) * 0.5, ey + dy + hl + sw)
-        locks |= stroke(root, mid, 2.6, 1.9) | stroke(mid, tip, 1.9, 0.6)
-    hair_back |= locks
+    # long straight hair hanging down her back in an A-line: narrow at the head, widening
+    # evenly to a straight hem at knee height, swaying a little as one sheet
+    sw = round(a1)
+    hem = 37 + dy + hl
+    bx0, bx1 = tx - 15 - sw, tx - 3 - sw // 2                         # hem, back and front ends
+    hair_back = poly([(hc[0] - 4, hc[1] - 5), (hc[0] - 8, hc[1] + 1), (bx0, hem), (bx1, hem), (tx - 2, 24 + dy), (hc[0] - 2, hc[1] + 4)])
     part(hair_back, 'hair')
-    tone(hair_back - shift(hair_back, 0, -2), 'hair', 'hair_d')
-    sway = round(a1)
+    for k in range(3):                                                # straight strands run root to hem
+        x1 = bx0 + 2 + k * 4
+        tone(stroke((hc[0] - 6 + k, hc[1] + 3), (x1, hem), 0.5), 'hair', 'hair_d')
+    tone(hair_back - shift(hair_back, 1, 0), 'hair', 'hair_d')        # shaded back edge
+    for x in range(bx0, bx1 + 1):                                     # hem cut in even steps
+        if (x - bx0) % 3 == 1:
+            buf.pop((x, hem), None)
+    sway = sw
     t0, t1, t2 = (hip[0] - 3, 30 + dy), (hip[0] - 8, 35 + dy + sway), (hip[0] - 12, 33 + dy - sway)
     part(stroke(t0, t1, 0.8) | stroke(t1, t2, 0.8), 'tail')
     tone(stroke(t0, t1, 0.8) - shift(stroke(t0, t1, 0.8), 0, -1), 'tail', 'tail_d')

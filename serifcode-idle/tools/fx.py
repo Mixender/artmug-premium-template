@@ -91,4 +91,28 @@ def burst():
     return frames
 
 
-SHEETS = dict(slash=slash, spark=spark, burst=burst)
+def rise():
+    """Rising strike: the claw arcs mirrored so they sweep upward. 4 frames, 48x48."""
+    return [fr.transpose(Image.FLIP_TOP_BOTTOM) for fr in slash()]
+
+
+def thrust():
+    """Thrust: three speed lines shooting forward with a bright tip. 4 frames, 48x48."""
+    frames = []
+    for i, (x0, x1, t) in enumerate([(2, 22, 1.4), (10, 40, 1.8), (26, 46, 1.2), (38, 47, 0.6)]):
+        buf = {}
+        for k, y in enumerate((18, 24, 30)):
+            off = 0 if k == 1 else -6
+            for p in stroke((x0 + off, y), (x1 + off, y), 0.6, t if k == 1 else t * 0.7):
+                buf[p] = 'pink_d' if i == 3 else 'pink'
+            if i < 3:
+                for p in stroke((x0 + off + (x1 - x0) * 0.5, y), (x1 + off, y), 0.5, max(t - 0.8, 0.5)):
+                    buf[p] = 'white'
+        if i in (1, 2):
+            for (x, y) in [(x1 + 1, 21), (x1 - 2, 27), (x1 - 6, 15), (x1 - 8, 33)]:
+                buf[(x, y)] = 'white'
+        frames.append(_img(48, buf))
+    return frames
+
+
+SHEETS = dict(slash=slash, rise=rise, thrust=thrust, spark=spark, burst=burst)

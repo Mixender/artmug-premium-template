@@ -51,21 +51,58 @@ def run_pose(f):
                 near_foot=foot_at(p), far_foot=foot_at(p + 0.5), near_arm=run_arm(p), far_arm=run_arm(p + 0.5))
 
 
-# attack: wind-up, swipe, follow-through, recover (feet planted, claw swipe with the near hand)
-ATTACK = [
-    dict(dy=0, lag=0, lean=0, th=0.0, wf=-1, near_foot=(5, 16), far_foot=(-5, 16), near_arm=((-3, 0), (-6, -5)), far_arm=((2, 3), (5, 2))),
-    dict(dy=1, lag=0, lean=3, th=1.2, wf=1, near_foot=(8, 16), far_foot=(-7, 16), near_arm=((3, 0), (8, -3)), far_arm=((-2, 3), (-4, 5))),
-    dict(dy=1, lag=1, lean=4, th=2.4, wf=1, near_foot=(8, 16), far_foot=(-7, 16), near_arm=((4, 3), (9, 5)), far_arm=((-3, 2), (-5, 3))),
-    dict(dy=0, lag=1, lean=2, th=3.6, wf=0, near_foot=(6, 16), far_foot=(-5, 16), near_arm=((1, 4), (4, 6)), far_arm=((0, 4), (2, 5))),
-]
+# Attack animations. Each starts and ends in READY and passes through three key poses.
+READY = dict(dy=0, lag=0, lean=2, th=3.6, wf=0, near_foot=(6, 16), far_foot=(-5, 16), near_arm=((1, 4), (4, 6)), far_arm=((0, 4), (2, 5)))
+ATTACKS = dict(
+    # claw swipe: arm raised behind, then raked forward and down
+    swipe=[
+        dict(dy=0, lag=0, lean=0, th=0.0, wf=-1, near_foot=(5, 16), far_foot=(-5, 16), near_arm=((-3, 0), (-6, -5)), far_arm=((2, 3), (5, 2))),
+        dict(dy=1, lag=0, lean=3, th=1.2, wf=1, near_foot=(8, 16), far_foot=(-7, 16), near_arm=((3, 0), (8, -3)), far_arm=((-2, 3), (-4, 5))),
+        dict(dy=1, lag=1, lean=4, th=2.4, wf=1, near_foot=(8, 16), far_foot=(-7, 16), near_arm=((4, 3), (9, 5)), far_arm=((-3, 2), (-5, 3))),
+    ],
+    # rising strike: crouch with the hand low, then sweep it up overhead
+    upper=[
+        dict(dy=2, lag=1, lean=1, th=0.6, wf=1, near_foot=(6, 16), far_foot=(-5, 16), near_arm=((-2, 4), (-4, 7)), far_arm=((2, 2), (4, 0))),
+        dict(dy=0, lag=1, lean=3, th=1.8, wf=0, near_foot=(8, 16), far_foot=(-6, 16), near_arm=((4, 2), (8, 0)), far_arm=((-2, 3), (-4, 5))),
+        dict(dy=-2, lag=0, lean=1, th=3.0, wf=-1, near_foot=(7, 16), far_foot=(-5, 16), near_arm=((3, -3), (6, -8)), far_arm=((-2, 3), (-3, 6))),
+    ],
+    # thrust: hand drawn back to the chest, then a long lunge straight ahead
+    thrust=[
+        dict(dy=0, lag=0, lean=-1, th=0.3, wf=0, near_foot=(4, 16), far_foot=(-4, 16), near_arm=((-4, 2), (-3, 3)), far_arm=((3, 2), (6, 1))),
+        dict(dy=1, lag=0, lean=5, th=1.5, wf=1, near_foot=(10, 16), far_foot=(-8, 16), near_arm=((5, 1), (11, 1)), far_arm=((-3, 2), (-6, 3))),
+        dict(dy=1, lag=1, lean=4, th=2.7, wf=1, near_foot=(10, 16), far_foot=(-8, 16), near_arm=((5, 2), (10, 2)), far_arm=((-3, 3), (-5, 4))),
+    ],
+)
+ATK_N = 12
+ATK_TIMES = [0.0, 0.25, 0.45, 0.6, 0.85, 1.0]      # ready, key 1, key 2, key 3, ready, ready
+
+
+def _mix(a, b, t):
+    if isinstance(a, tuple):
+        return tuple(_mix(x, y, t) for x, y in zip(a, b))
+    return a + (b - a) * t
+
+
+def attack_pose(kind, t):
+    keys = [READY] + ATTACKS[kind] + [READY, READY]
+    for i in range(len(keys) - 1):
+        t0, t1 = ATK_TIMES[i], ATK_TIMES[i + 1]
+        if t0 <= t <= t1:
+            u = (t - t0) / (t1 - t0)
+            u = u * u * (3 - 2 * u)                       # ease in and out of each key pose
+            pose = {k: _mix(keys[i][k], keys[i + 1][k], u) for k in READY}
+            for k in ('dy', 'lag', 'wf', 'lean'):
+                pose[k] = round(pose[k])
+            return pose
+    return READY
 
 
 def render(f):
     return draw(run_pose(f))
 
 
-def render_attack(i):
-    return draw(ATTACK[i])
+def render_attack(kind, i):
+    return draw(attack_pose(kind, i / ATK_N))
 
 
 def draw(pose):
@@ -189,7 +226,7 @@ def draw(pose):
 
 if __name__ == '__main__':
     import sys
-    frames = [render(f) for f in range(N)] if len(sys.argv) < 3 else [render_attack(i) for i in range(4)] * 2
+    frames = [render(f) for f in range(N)] if len(sys.argv) < 3 else [render_attack(sys.argv[2], i) for i in range(ATK_N)]
     prev = Image.new('RGBA', (SIZE * 6, SIZE * 2), (126, 132, 150, 255))
     for i, fr in enumerate(frames):
         prev.alpha_composite(fr, ((i % 6) * SIZE, (i // 6) * SIZE))

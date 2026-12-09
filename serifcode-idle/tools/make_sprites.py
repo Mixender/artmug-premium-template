@@ -183,17 +183,17 @@ def main():
         for fr in frames:
             bg = Image.new('RGBA', (size, size), (42, 41, 64, 255)); bg.alpha_composite(fr)
             big.append(bg.resize((size * scale, size * scale), Image.NEAREST).convert('P', palette=Image.ADAPTIVE))
-        big[0].save(os.path.join(ROOT, 'sprites', f'{name}.gif'), save_all=True, append_images=big[1:], duration=90, loop=0)
+        big[0].save(os.path.join(ROOT, 'sprites', f'{name}.gif'), save_all=True, append_images=big[1:], duration=60 if len(big) >= 12 else 90, loop=0)
         buf = io.BytesIO(); sheet.save(buf, 'PNG')
         return "['data:image/png;base64,%s', %d, %d]" % (base64.b64encode(buf.getvalue()).decode(), size, len(frames))
 
-    atk = export('rurikawa-ran-attack', [ran48.render_attack(i) for i in range(4)], 8)
+    atk = ', '.join(export('rurikawa-ran-attack-' + kind, [ran48.render_attack(kind, i) for i in range(ran48.ATK_N)], 8) for kind in ran48.ATTACKS)
     effects = ', '.join('%s: %s' % (k, export('fx-' + k, make(), 6)) for k, make in fx.SHEETS.items())
     mons = ', '.join(export('monster-' + k, make(), 8) for k, make in monsters.NORMAL.items())
     boss = export('monster-boss', monsters.boss(), 6)
     html_path = os.path.join(ROOT, 'index.html')
     html = open(html_path, encoding='utf-8').read()
-    block = "/*SPRITES*/ const RUN_SHEETS = { a: '%s', b: '%s' }, RUN_SIZE = { a: 48, b: 32 }, RUN_FRAMES = { a: %d, b: 8 }, ATK_SHEET = %s, FX_SHEETS = { %s }, MON_SHEETS = [%s], BOSS_SHEET = %s; /*END*/" % (embed['rurikawa-ran'], embed['member-b'], ran48.N, atk, effects, mons, boss)
+    block = "/*SPRITES*/ const RUN_SHEETS = { a: '%s', b: '%s' }, RUN_SIZE = { a: 48, b: 32 }, RUN_FRAMES = { a: %d, b: 8 }, ATK_SHEETS = [%s], FX_SHEETS = { %s }, MON_SHEETS = [%s], BOSS_SHEET = %s; /*END*/" % (embed['rurikawa-ran'], embed['member-b'], ran48.N, atk, effects, mons, boss)
     if '/*SPRITES*/' in html:
         html = re.sub(r'/\*SPRITES\*/.*?/\*END\*/', lambda m: block, html, flags=re.S)
         open(html_path, 'w', encoding='utf-8').write(html)

@@ -1,4 +1,6 @@
-"""Generate 8-frame, 32x32 run-cycle sprite sheets (facing right) for the two heroes.
+"""Generate 8-frame run-cycle sprite sheets (facing right) for the two heroes.
+
+루리카와 란 uses the detailed 64x64 rig in ran64.py; the placeholder second member uses the 32x32 rig below.
 
 Usage: python3 tools/make_sprites.py
 Writes sprites/<name>-run.png (256x32 sheet), a 6x GIF preview, and embeds the
@@ -6,6 +8,7 @@ sheets into index.html between the SPRITES markers.
 """
 import base64, io, math, os, re
 from PIL import Image
+import ran64
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 N, SIZE = 8, 32
@@ -155,21 +158,22 @@ def main():
     os.makedirs(os.path.join(ROOT, 'sprites'), exist_ok=True)
     embed = {}
     for name, c in CHARS.items():
-        frames = [render(c, f) for f in range(N)]
-        sheet = Image.new('RGBA', (SIZE * N, SIZE), (0, 0, 0, 0))
+        frames = [ran64.render(f) for f in range(N)] if name == 'rurikawa-ran' else [render(c, f) for f in range(N)]
+        size = frames[0].width
+        sheet = Image.new('RGBA', (size * N, size), (0, 0, 0, 0))
         for i, fr in enumerate(frames):
-            sheet.paste(fr, (i * SIZE, 0))
+            sheet.paste(fr, (i * size, 0))
         sheet.save(os.path.join(ROOT, 'sprites', f'{name}-run.png'))
         big = []
         for fr in frames:
-            bg = Image.new('RGBA', (SIZE, SIZE), (42, 41, 64, 255)); bg.alpha_composite(fr)
-            big.append(bg.resize((SIZE * 6, SIZE * 6), Image.NEAREST).convert('P', palette=Image.ADAPTIVE))
+            bg = Image.new('RGBA', (size, size), (42, 41, 64, 255)); bg.alpha_composite(fr)
+            big.append(bg.resize((384, 384), Image.NEAREST).convert('P', palette=Image.ADAPTIVE))
         big[0].save(os.path.join(ROOT, 'sprites', f'{name}-run.gif'), save_all=True, append_images=big[1:], duration=90, loop=0)
         buf = io.BytesIO(); sheet.save(buf, 'PNG')
         embed[name] = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
     html_path = os.path.join(ROOT, 'index.html')
     html = open(html_path, encoding='utf-8').read()
-    block = "/*SPRITES*/ const RUN_SHEETS = { a: '%s', b: '%s' }; /*END*/" % (embed['rurikawa-ran'], embed['member-b'])
+    block = "/*SPRITES*/ const RUN_SHEETS = { a: '%s', b: '%s' }, RUN_SIZE = { a: 64, b: 32 }; /*END*/" % (embed['rurikawa-ran'], embed['member-b'])
     if '/*SPRITES*/' in html:
         html = re.sub(r'/\*SPRITES\*/.*?/\*END\*/', lambda m: block, html, flags=re.S)
         open(html_path, 'w', encoding='utf-8').write(html)

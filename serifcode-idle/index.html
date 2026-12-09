@@ -241,7 +241,7 @@
   // ── 전투 상태 (저장하지 않음) ──
   const HERO_X = 0.2, HERO_SIZE = 60, GAP = 10;
   const size = (m) => m.boss ? 88 : 48;
-  let mons = [], floats = [], boss = null, bossT = 0, atkT = 0, spawnT = 0, skillT = 3, slash = 0, lunge = 0, atkAnim = 0, atkDur = 0.26, atkKind = 0, effects = [], scroll = 0, walking = true, tapT = 0, clock = 0;
+  let mons = [], floats = [], boss = null, bossT = 0, atkT = 0, spawnT = 0, skillT = 3, slash = 0, lunge = 0, atkAnim = 0, atkDur = 0.26, atkKind = 0, pending = [], effects = [], scroll = 0, walking = true, tapT = 0, clock = 0;
 
   function spawn(isBoss) {
     const hp = CONFIG.monHp(S.stage) * (isBoss ? CONFIG.bossHp : 1);
@@ -253,9 +253,11 @@
   }
   function startBoss() { mons = []; S.autoBoss = true; spawn(true); }
 
-  function swing() { atkDur = Math.min(0.4, 0.9 / spd()); atkAnim = atkDur; lunge = 0.12;
+  const IMPACT = 0.42;   // 공격 모션에서 팔이 닿는 시점(전체 길이 대비). 피해·숫자·타격 불꽃이 이때 나옵니다.
+  function swing(target) { atkDur = Math.min(0.4, 0.9 / spd()); atkAnim = atkDur; lunge = 0.12;
     atkKind = Math.floor(Math.random() * ATK_SHEETS.length);            // 공격 모션 세 가지 중 무작위: 할퀴기, 올려치기, 찌르기
     effects.push({ kind: ['slash', 'rise', 'thrust'][atkKind], t: -atkDur * 0.35, dur: 0.22 });   // 이펙트는 팔을 휘두르는 시점에 맞춰 시작
+    pending.push({ m: target, t: atkDur * IMPACT });
   }
   function hit(m, mult) {
     effects.push({ kind: 'spark', t: 0, dur: 0.2, nx: m.x, oy: size(m) / 2 });
@@ -290,7 +292,7 @@
     if (walking) scroll += dt * 90;
     // 자동 공격
     atkT += dt;
-    if (inRange && atkT >= 1 / spd()) { atkT = 0; swing(); hit(front, 1); }
+    if (inRange && atkT >= 1 / spd()) { atkT = 0; swing(front); }
     // 스킬 자동 사용
     skillT -= dt;
     if (skillT <= 0 && inRange) { skillT = CONFIG.skill.cooldown; slash = 0.5; effects.push({ kind: 'burst', t: 0, dur: 0.5 }); mons.slice().forEach((m) => hit(m, CONFIG.skill.mult)); }
@@ -298,6 +300,10 @@
     if (boss) { bossT -= dt; if (bossT <= 0) { mons = []; boss = null; S.autoBoss = false; toast('시간 초과! 더 강해져서 다시 도전하세요'); } }
     lunge -= dt; slash -= dt; tapT -= dt; atkAnim -= dt;
     effects.forEach((e) => e.t += dt); effects = effects.filter((e) => e.t < e.dur);
+    // 예약된 타격: 노린 몬스터가 이미 쓰러졌으면 맨 앞 몬스터가 대신 맞습니다
+    pending.forEach((p) => p.t -= dt);
+    pending.filter((p) => p.t <= 0).forEach((p) => { const m = mons.includes(p.m) ? p.m : mons[0]; if (m) hit(m, 1); });
+    pending = pending.filter((p) => p.t > 0);
     floats.forEach((f) => f.t += dt); floats = floats.filter((f) => f.t < 0.8);
   }
 
@@ -465,7 +471,7 @@
   }
 
   // ── 입력 ──
-  cv.addEventListener('pointerdown', () => { const f = mons[0]; if (tapT <= 0 && f && f.x <= f.stop + 0.005) { tapT = 0.12; swing(); hit(f, 1); } });
+  cv.addEventListener('pointerdown', () => { const f = mons[0]; if (tapT <= 0 && f && f.x <= f.stop + 0.005) { tapT = 0.12; swing(f); } });
   $('bossBtn').addEventListener('click', () => { startBoss(); ui(); });
   const openOshi = () => $('oshiModal').classList.add('open');
   $('changeOshi').addEventListener('click', openOshi);
@@ -479,7 +485,7 @@
   $('devMonths').addEventListener('input', (e) => { S.subMonths = +e.target.value; ui(); save(); });
   $('devOff1').addEventListener('click', () => { offline(3600); ui(); save(); });
   $('devOff8').addEventListener('click', () => { offline(8 * 3600); ui(); save(); });
-  $('devReset').addEventListener('click', (e) => { const b = e.currentTarget; if (b.dataset.armed) { delete b.dataset.armed; b.textContent = '처음부터 다시'; S = fresh(); mons = []; boss = null; save(); ui(); openOshi(); } else { b.dataset.armed = '1'; b.textContent = '한 번 더 누르면 초기화'; setTimeout(() => { delete b.dataset.armed; b.textContent = '처음부터 다시'; }, 3000); } });
+  $('devReset').addEventListener('click', (e) => { const b = e.currentTarget; if (b.dataset.armed) { delete b.dataset.armed; b.textContent = '처음부터 다시'; S = fresh(); mons = []; boss = null; pending = []; save(); ui(); openOshi(); } else { b.dataset.armed = '1'; b.textContent = '한 번 더 누르면 초기화'; setTimeout(() => { delete b.dataset.armed; b.textContent = '처음부터 다시'; }, 3000); } });
 
   ['a', 'b'].forEach((o) => {
     runImg[o].onload = () => { const c = document.createElement('canvas'); const fs = RUN_SIZE[o]; c.width = c.height = fs; c.getContext('2d').drawImage(runImg[o], fs * Math.floor(RUN_FRAMES[o] / 4), 0, fs, fs, 0, 0, fs, fs); $(o === 'a' ? 'imgA' : 'imgB').src = c.toDataURL(); };

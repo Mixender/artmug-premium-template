@@ -103,14 +103,14 @@ def draw(pose):
     # wing as in the character art: a rounded shoulder with long, separate feathers sweeping
     # back and down, longest in the middle. The far wing shows as a darker sliver behind it.
     root = (tx - 3, 21 + dy)
-    tips = [(-16, -4 + wf), (-19, 2 + wf), (-19, 8 + wf * 2), (-16, 13 + wf * 2), (-12, 17 + wf)]
+    tips = [(-9, -2 + wf), (-11, 1 + wf), (-11, 5 + wf), (-9, 8 + wf), (-6, 10 + wf)]
     for tx_, ty_ in tips[1:4]:
-        part(stroke((root[0] - 2, root[1] - 3), (root[0] + tx_ - 1, root[1] + ty_ - 3), 1.8, 0.5), 'wing_d')
+        part(stroke((root[0] - 2, root[1] - 2), (root[0] + tx_ - 1, root[1] + ty_ - 2), 1.3, 0.5), 'wing_d')
     for tx_, ty_ in tips:
-        feather = stroke(root, (root[0] + tx_, root[1] + ty_), 2.2, 0.6)
+        feather = stroke(root, (root[0] + tx_, root[1] + ty_), 1.7, 0.5)
         part(feather, 'wing')
         tone(feather - shift(feather, 0, -1), 'wing', 'wing_d')
-    shoulder = ell(root[0] - 4, root[1] - 1, 4.5, 3.2)
+    shoulder = ell(root[0] - 3, root[1] - 1, 3.2, 2.4)
     part(shoulder, 'wing')
     tone(shoulder - shift(shoulder, 0, -1), 'wing', 'wing_d')
     a1, a2 = math.sin(th * 2) * 1.5, math.cos(th * 2) * 1.5

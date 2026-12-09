@@ -34,12 +34,12 @@ RING6 = ['.HHHH.', 'HH..HH', 'H....H', 'H....H', 'HH..HH', '.HHHH.']
 RING4 = ['.HH.', 'H..H', 'H..H', '.HH.']
 
 CHARS = {
-    'rurika': dict(
+    'rurikawa-ran': dict(  # 루리카와 란 (한 사람의 이름)
         pal=dict(H='#ee6fb0', h='#c4508f', S='#ffe9dc', s='#e9c4b8', E='#f5c542', K=OUTLINE, R='#e0364f', M='#d8394f',
                  Y='#f5c542', W='#ffffff', w='#c9cde6', T='#2c2c36', L='#f5d142', D='#6f8fc4', d='#4f6ea3',
                  B='#9db8e6', b='#7d98c9', F='#f1f3ff', f='#bcc3e6', A='#f5c542'),
         halo=True, wings=True, coat=True, loops=True, top_rows=3, sleeve='W', sleeve_w=2, anklet=True),
-    'ran': dict(
+    'member-b': dict(  # 두 번째 멤버: 시안을 받기 전 임시 디자인
         pal=dict(H='#8fc7ff', h='#5f97dd', S='#ffe9dc', s='#e9c4b8', E='#3d6fd1', K=OUTLINE, R='#8fc7ff', M='#d8394f',
                  T='#3a3d5c', L='#7fe0b0', D='#2a2c45', d='#1f2136', B='#f1f3ff', b='#c9cde6', W='#3a3d5c', w='#2a2c45'),
         halo=False, wings=False, coat=False, loops=False, tail=True, top_rows=5, sleeve='W', sleeve_w=2, anklet=False),
@@ -169,7 +169,7 @@ def main():
         embed[name] = 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
     html_path = os.path.join(ROOT, 'index.html')
     html = open(html_path, encoding='utf-8').read()
-    block = "/*SPRITES*/ const RUN_SHEETS = { a: '%s', b: '%s' }; /*END*/" % (embed['rurika'], embed['ran'])
+    block = "/*SPRITES*/ const RUN_SHEETS = { a: '%s', b: '%s' }; /*END*/" % (embed['rurikawa-ran'], embed['member-b'])
     if '/*SPRITES*/' in html:
         html = re.sub(r'/\*SPRITES\*/.*?/\*END\*/', lambda m: block, html, flags=re.S)
         open(html_path, 'w', encoding='utf-8').write(html)

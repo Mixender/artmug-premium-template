@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>세리프코드 방치형 게임 (프로토타입)</title>
+<style>
+  :root {
+    --bg: #0e0e14; --panel: #17171f; --panel-2: #1e1e29; --line: rgba(255,255,255,.085);
+    --text: #f1f0f7; --muted: #8f8fa0; --accent: #9581ee; --accent-2: #b06ff0;
+    --a: #f2a7c3; --b: #8fc7ff; --good: #7fe0b0; --ease: cubic-bezier(.2,.8,.2,1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font-family: Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; -webkit-font-smoothing: antialiased; padding-bottom: 48px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 16px; }
+
+  header { position: sticky; top: 0; z-index: 5; background: rgba(14,14,20,.86); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }
+  .logo { font-family: Georgia, "Times New Roman", serif; font-size: 18px; letter-spacing: -.02em; white-space: nowrap; }
+  .logo code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; color: var(--accent); }
+  .logo small { margin-left: 8px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 999px; font: 700 9px/1 system-ui; letter-spacing: .1em; color: var(--muted); vertical-align: middle; }
+  .wallet { text-align: right; min-width: 0; }
+  .wallet strong { display: block; font-size: 22px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .wallet span { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .grid { display: grid; gap: 16px; margin-top: 16px; }
+  @media (min-width: 780px) { .grid { grid-template-columns: 340px 1fr; align-items: start; } .left { position: sticky; top: 78px; } }
+
+  .card { border: 1px solid var(--line); border-radius: 20px; background: linear-gradient(145deg, rgba(29,29,39,.88), rgba(20,20,28,.94)); padding: 18px; }
+  .card h2 { margin: 0 0 12px; font-size: 13px; letter-spacing: .04em; color: var(--muted); font-weight: 700; }
+
+  .stage { position: relative; text-align: center; overflow: hidden; }
+  .tap { position: relative; width: 190px; height: 190px; margin: 6px auto 12px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(151,126,255,.5);
+    background: radial-gradient(circle at 50% 25%, rgba(133,103,255,.35), transparent 60%), #1b1a28; box-shadow: 0 20px 60px rgba(81,55,183,.28);
+    transition: transform 90ms var(--ease); user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .tap:active { transform: scale(.955); }
+  .tap b { font-size: 62px; line-height: 1; font-weight: 500; }
+  .tap[data-oshi="a"] { border-color: rgba(242,167,195,.6); }
+  .tap[data-oshi="a"] b { font-family: Georgia, serif; color: var(--a); }
+  .tap[data-oshi="b"] { border-color: rgba(143,199,255,.6); }
+  .tap[data-oshi="b"] b { font-family: ui-monospace, Menlo, monospace; color: var(--b); font-size: 50px; }
+  .tap em { position: absolute; bottom: 30px; font-style: normal; font-size: 11px; color: var(--muted); }
+  .float { position: absolute; pointer-events: none; font-weight: 800; font-size: 15px; color: #d9d0ff; animation: up 800ms var(--ease) forwards; }
+  @keyframes up { to { transform: translateY(-64px); opacity: 0; } }
+  .oshi-line { font-size: 12px; color: var(--muted); }
+  .oshi-line button { border: 0; background: none; color: var(--accent); text-decoration: underline; padding: 0 0 0 6px; font-size: 12px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 12px; }
+  .chip { padding: 5px 9px; border-radius: 999px; border: 1px solid var(--line); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .chip.on { color: #e8e3ff; border-color: rgba(151,126,255,.55); background: rgba(133,103,255,.14); }
+  .chip.live.on { color: #ffd9d9; border-color: rgba(255,110,110,.55); background: rgba(255,90,90,.12); }
+
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+  .item:first-of-type { border-top: 0; padding-top: 0; }
+  .item h3 { margin: 0; font-size: 14px; font-weight: 700; }
+  .item h3 i { font-style: normal; color: var(--muted); font-weight: 500; font-size: 12px; margin-left: 6px; font-variant-numeric: tabular-nums; }
+  .item p { margin: 0; font-size: 11.5px; color: var(--muted); grid-column: 1; font-variant-numeric: tabular-nums; }
+  .buy { grid-row: 1 / span 2; grid-column: 2; min-width: 96px; min-height: 42px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; transition: background 160ms, opacity 160ms; }
+  .buy:not(:disabled) { background: #f5f3ff; color: #17151f; border-color: transparent; }
+  .buy:disabled { opacity: .45; cursor: default; }
+
+  .sub { border-color: rgba(151,126,255,.45); background: radial-gradient(circle at 50% 0, rgba(133,103,255,.2), transparent 55%), linear-gradient(145deg, #252137, #171620 70%); }
+  .sub ul { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 9px; font-size: 12.5px; }
+  .sub li { display: flex; justify-content: space-between; gap: 10px; color: #c9c7d6; }
+  .sub li span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+  .sub.active li span:last-child { color: var(--good); }
+  .cta { width: 100%; min-height: 46px; border: 0; border-radius: 13px; background: linear-gradient(100deg, #8f75ff, #b06ff0); color: #fff; font-weight: 800; font-size: 13px; }
+  .sub.active .cta { background: rgba(255,255,255,.06); border: 1px solid var(--line); color: var(--muted); }
+  .note { margin: 10px 0 0; font-size: 11px; color: var(--muted); line-height: 1.6; }
+
+  details.dev { margin-top: 16px; border: 1px dashed rgba(255,255,255,.18); border-radius: 16px; padding: 14px 16px; }
+  details.dev summary { cursor: pointer; font-size: 12.5px; font-weight: 700; color: #d6d3e6; }
+  .dev-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; font-size: 12.5px; }
+  .dev-row label { display: inline-flex; align-items: center; gap: 6px; }
+  .dev-row button { min-height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.05); font-size: 12px; }
+  .dev-row input[type=range] { width: 130px; accent-color: var(--accent); }
+  .dev-row input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
+
+  .modal { position: fixed; inset: 0; z-index: 20; display: none; place-items: center; padding: 20px; background: rgba(6,6,10,.72); backdrop-filter: blur(6px); }
+  .modal.open { display: grid; }
+  .sheet { width: 100%; max-width: 420px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); padding: 24px; text-align: center; }
+  .sheet h2 { margin: 0 0 6px; font-size: 20px; letter-spacing: -.03em; }
+  .sheet p { margin: 0 0 18px; font-size: 13px; color: var(--muted); line-height: 1.65; }
+  .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pick button { padding: 18px 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel-2); transition: transform 160ms var(--ease), border-color 160ms; }
+  .pick button:hover { transform: translateY(-3px); border-color: rgba(255,255,255,.25); }
+  .pick b { display: block; font-size: 38px; line-height: 1.1; font-weight: 500; }
+  .pick .pa b { font-family: Georgia, serif; color: var(--a); }
+  .pick .pb b { font-family: ui-monospace, Menlo, monospace; color: var(--b); font-size: 32px; padding: 4px 0; }
+  .pick strong { display: block; margin-top: 8px; font-size: 14px; }
+  .pick span { display: block; margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+  .sheet .big { font-size: 30px; font-weight: 800; letter-spacing: -.04em; margin: 4px 0 6px; color: #e6dfff; }
+  .sheet .ok { width: 100%; min-height: 46px; border: 0; border-radius: 13px; background: #f5f3ff; color: #17151f; font-weight: 800; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <div class="logo">Serif<code>;Code</code><small>PROTOTYPE</small></div>
+    <div class="wallet"><strong id="glyphs">0</strong><span id="rate">초당 0 글자</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <div class="left">
+      <section class="card stage" id="stage">
+        <button class="tap" id="tap" aria-label="글자 쓰기"><b id="tapGlyph">Aa</b><em id="tapPower">+1</em></button>
+        <div class="oshi-line"><span id="oshiLabel"></span><button id="changeOshi">변경</button></div>
+        <div class="chips" id="chips"></div>
+      </section>
+
+      <section class="card sub" id="subCard" style="margin-top:16px">
+        <h2>치지직 구독자 혜택</h2>
+        <ul>
+          <li><span>방치 생산 배율</span><span id="bMult"></span></li>
+          <li><span>오프라인 누적 시간</span><span id="bCap"></span></li>
+          <li><span>오프라인 효율</span><span id="bEff"></span></li>
+          <li><span>구독 개월 보너스</span><span id="bMonths"></span></li>
+        </ul>
+        <button class="cta" id="subCta"></button>
+        <p class="note">구독을 해지해도 진행은 그대로 남고 보너스만 멈춥니다.</p>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <h2>작업실</h2>
+        <div id="shop"></div>
+      </section>
+
+      <section class="card" style="margin-top:16px">
+        <h2>버전 릴리즈</h2>
+        <div class="item">
+          <h3>지금까지 쓴 글자를 릴리즈하기 <i id="relHave"></i></h3>
+          <p id="relDesc"></p>
+          <button class="buy" id="relBtn">릴리즈</button>
+        </div>
+      </section>
+
+      <details class="dev" open>
+        <summary>프로토타입 테스트 패널 (실서비스에서는 치지직 연동으로 대체)</summary>
+        <div class="dev-row">
+          <label><input type="checkbox" id="devSub"> 구독 중</label>
+          <label>구독 <output id="devMonthsOut">1</output>개월차 <input type="range" id="devMonths" min="1" max="24" value="1"></label>
+          <label><input type="checkbox" id="devLive"> 방송 시청 중</label>
+        </div>
+        <div class="dev-row">
+          <button id="devOff1">1시간 자리 비우기</button>
+          <button id="devOff8">8시간 자리 비우기</button>
+          <button id="devReset">처음부터 다시</button>
+        </div>
+      </details>
+    </div>
+  </div>
+</main>
+
+<div class="modal" id="oshiModal">
+  <div class="sheet">
+    <h2>최애를 골라주세요</h2>
+    <p>누구의 작업실에서 시작할까요? 나중에 바꿀 수 있습니다.</p>
+    <div class="pick">
+      <button class="pa" data-oshi="a"><b>Aa</b><strong id="nameA"></strong><span>직접 쓰는 글자 ×2</span></button>
+      <button class="pb" data-oshi="b"><b>&lt;/&gt;</b><strong id="nameB"></strong><span>방치 생산 ×1.25</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="offModal">
+  <div class="sheet">
+    <h2>다녀오셨어요</h2>
+    <p id="offDesc"></p>
+    <div class="big" id="offGain"></div>
+    <p id="offHint"></p>
+    <button class="ok" id="offOk">받기</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ── 밸런스 설정: 멤버 이름과 수치는 여기서만 바꾸면 됩니다 ──
+  const CONFIG = {
+    members: { a: { name: '멤버 A (세리프)', glyph: 'Aa' }, b: { name: '멤버 B (코드)', glyph: '</>' } },
+    oshi: { a: { click: 2, idle: 1 }, b: { click: 1, idle: 1.25 } },
+    liveMult: 2,
+    sub: { baseMult: 1.5, perMonth: 0.05, maxMonths: 12, capHours: 12, eff: 1 },
+    free: { capHours: 2, eff: 0.5 },
+    costGrowth: 1.15,
+    release: { threshold: 1e6, bonusPerPoint: 0.1 },
+    gens: [
+      { id: 'pencil',   name: '연필 낙서',     rate: 0.2,  cost: 15 },
+      { id: 'keyboard', name: '기계식 키보드', rate: 1,    cost: 100 },
+      { id: 'font',     name: '폰트 공방',     rate: 8,    cost: 1100 },
+      { id: 'compiler', name: '컴파일러',      rate: 47,   cost: 12000 },
+      { id: 'server',   name: '서버 랙',       rate: 260,  cost: 130000 },
+      { id: 'auto',     name: '자동완성 엔진', rate: 1400, cost: 1400000 },
+    ],
+    click: { cost: 25, growth: 1.8 },
+  };
+  const SAVE_KEY = 'serifcode-idle-v1';
+  const $ = (id) => document.getElementById(id);
+
+  const fresh = () => ({ glyphs: 0, run: 0, gens: {}, clickLv: 0, oshi: null, sub: false, subMonths: 1, live: false, points: 0, last: Date.now() });
+  let S = fresh();
+  try { const raw = localStorage.getItem(SAVE_KEY); if (raw) S = Object.assign(fresh(), JSON.parse(raw)); } catch (e) {}
+  const save = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} };
+
+  // ── 숫자 표기 ──
+  const UNITS = ['', '만', '억', '조', '경', '해'];
+  function fmt(n) {
+    if (n < 1000) return n < 10 && n % 1 ? n.toFixed(1) : Math.floor(n).toLocaleString('ko-KR');
+    if (n < 1e4) return Math.floor(n).toLocaleString('ko-KR');
+    let u = 0;
+    while (n >= 1e4 && u < UNITS.length - 1) { n /= 1e4; u++; }
+    return (n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2)) + UNITS[u];
+  }
+  const x = (m) => '×' + (Math.round(m * 100) / 100);
+
+  // ── 배율 계산 ──
+  const subMult = () => S.sub ? CONFIG.sub.baseMult + CONFIG.sub.perMonth * (Math.min(S.subMonths, CONFIG.sub.maxMonths) - 1) : 1;
+  const relMult = () => 1 + S.points * CONFIG.release.bonusPerPoint;
+  const liveMult = () => S.live ? CONFIG.liveMult : 1;
+  const oshi = () => CONFIG.oshi[S.oshi] || { click: 1, idle: 1 };
+  const baseRate = () => CONFIG.gens.reduce((s, g) => s + g.rate * (S.gens[g.id] || 0), 0);
+  const perSec = (live = S.live) => baseRate() * oshi().idle * subMult() * relMult() * (live ? CONFIG.liveMult : 1);
+  const clickPower = () => (1 + S.clickLv) * oshi().click * subMult() * relMult() * liveMult() + perSec() * 0.02;
+  const genCost = (g) => Math.ceil(g.cost * Math.pow(CONFIG.costGrowth, S.gens[g.id] || 0));
+  const clickCost = () => Math.ceil(CONFIG.click.cost * Math.pow(CONFIG.click.growth, S.clickLv));
+  const relGain = () => Math.floor(Math.sqrt(S.run / CONFIG.release.threshold));
+
+  function earn(n) { S.glyphs += n; S.run += n; }
+
+  // ── 작업실 목록 ──
+  const shop = $('shop');
+  const rows = [];
+  function addRow(key, onBuy) {
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = '<h3></h3><p></p><button class="buy"></button>';
+    const row = { key, h: el.children[0], p: el.children[1], b: el.children[2] };
+    row.b.addEventListener('click', onBuy);
+    shop.appendChild(el);
+    rows.push(row);
+  }
+  addRow('click', () => { const c = clickCost(); if (S.glyphs >= c) { S.glyphs -= c; S.clickLv++; render(); save(); } });
+  CONFIG.gens.forEach((g) => addRow(g.id, () => { const c = genCost(g); if (S.glyphs >= c) { S.glyphs -= c; S.gens[g.id] = (S.gens[g.id] || 0) + 1; render(); save(); } }));
+
+  // ── 화면 갱신 ──
+  function render() {
+    $('glyphs').textContent = fmt(S.glyphs);
+    $('rate').textContent = '초당 ' + fmt(perSec()) + ' 글자';
+    $('tapPower').textContent = '+' + fmt(clickPower());
+
+    const m = CONFIG.members[S.oshi];
+    $('tap').dataset.oshi = S.oshi || '';
+    $('tapGlyph').textContent = m ? m.glyph : 'Aa';
+    $('oshiLabel').textContent = m ? m.name + '의 작업실' : '';
+
+    const chips = [
+      ['', S.oshi === 'a' ? '직접 쓰기 ×2' : '방치 생산 ×1.25', !!S.oshi],
+      ['', '구독 ' + x(subMult()), S.sub],
+      ['live', '방송 시청 ' + x(CONFIG.liveMult), S.live],
+      ['', '릴리즈 ' + x(relMult()), S.points > 0],
+    ];
+    $('chips').innerHTML = chips.map(([c, t, on]) => `<span class="chip ${c} ${on ? 'on' : ''}">${t}</span>`).join('');
+
+    rows.forEach((r) => {
+      if (r.key === 'click') {
+        const c = clickCost();
+        r.h.innerHTML = '손글씨 연습 <i>Lv.' + S.clickLv + '</i>';
+        r.p.textContent = '직접 쓸 때 글자 +1';
+        r.b.textContent = fmt(c); r.b.disabled = S.glyphs < c;
+      } else {
+        const g = CONFIG.gens.find((v) => v.id === r.key), c = genCost(g), n = S.gens[g.id] || 0;
+        r.h.innerHTML = g.name + ' <i>' + n + '개</i>';
+        r.p.textContent = '개당 초당 ' + fmt(g.rate) + ' 글자';
+        r.b.textContent = fmt(c); r.b.disabled = S.glyphs < c;
+      }
+    });
+
+    const gain = relGain();
+    $('relHave').textContent = S.points ? '보유 ' + S.points + '점' : '';
+    $('relDesc').textContent = gain > 0
+      ? '릴리즈 점수 ' + gain + '점 획득 (점수당 생산 +10%). 글자와 작업실은 초기화됩니다.'
+      : '이번 작업에서 ' + fmt(CONFIG.release.threshold) + ' 글자를 쓰면 열립니다. (현재 ' + fmt(S.run) + ')';
+    $('relBtn').disabled = gain < 1;
+
+    const sc = CONFIG.sub, fr = CONFIG.free;
+    $('subCard').classList.toggle('active', S.sub);
+    $('bMult').textContent = S.sub ? x(subMult()) + ' 적용 중' : x(sc.baseMult) + ' 부터';
+    $('bCap').textContent = S.sub ? sc.capHours + '시간' : fr.capHours + '시간 → ' + sc.capHours + '시간';
+    $('bEff').textContent = S.sub ? sc.eff * 100 + '%' : fr.eff * 100 + '% → ' + sc.eff * 100 + '%';
+    $('bMonths').textContent = S.sub ? S.subMonths + '개월차 (+' + Math.round((subMult() - sc.baseMult) * 100) + '%)' : '매월 +5% (최대 ' + sc.maxMonths + '개월)';
+    $('subCta').textContent = S.sub ? '구독 중 · ' + S.subMonths + '개월차' : '치지직에서 구독하고 보너스 받기';
+
+    $('devSub').checked = S.sub; $('devLive').checked = S.live;
+    $('devMonths').value = S.subMonths; $('devMonthsOut').textContent = S.subMonths;
+  }
+
+  // ── 오프라인 보상: 자리를 비운 동안은 방송 시청 배율 없이 계산 ──
+  function offline(seconds) {
+    const rule = S.sub ? CONFIG.sub : CONFIG.free;
+    const counted = Math.min(seconds, rule.capHours * 3600);
+    const gain = perSec(false) * counted * rule.eff;
+    if (gain < 1) return;
+    earn(gain);
+    const h = Math.floor(seconds / 3600), mnt = Math.floor((seconds % 3600) / 60);
+    $('offDesc').textContent = (h ? h + '시간 ' : '') + mnt + '분 동안 작업실이 돌아갔습니다.';
+    $('offGain').textContent = '+' + fmt(gain) + ' 글자';
+    $('offHint').textContent = S.sub
+      ? '구독자 보너스: 최대 ' + rule.capHours + '시간, 효율 100% 적용'
+      : '무료는 최대 ' + rule.capHours + '시간, 효율 50%까지. 구독하면 ' + CONFIG.sub.capHours + '시간, 100%로 쌓입니다.';
+    $('offModal').classList.add('open');
+  }
+
+  // ── 메인 루프 ──
+  function tick() {
+    const now = Date.now(), dt = (now - S.last) / 1000;
+    S.last = now;
+    if (dt > 60) offline(dt); else if (dt > 0) earn(perSec() * dt);
+    render();
+  }
+
+  // ── 입력 ──
+  $('tap').addEventListener('click', (e) => {
+    const p = clickPower();
+    earn(p);
+    const f = document.createElement('span'), st = $('stage').getBoundingClientRect();
+    f.className = 'float'; f.textContent = '+' + fmt(p);
+    const cx = e.clientX || st.left + st.width / 2, cy = e.clientY || st.top + 110;
+    f.style.left = cx - st.left - 12 + (Math.random() * 24 - 12) + 'px';
+    f.style.top = cy - st.top - 24 + 'px';
+    $('stage').appendChild(f);
+    setTimeout(() => f.remove(), 800);
+    render();
+  });
+
+  $('relBtn').addEventListener('click', () => {
+    const gain = relGain();
+    if (gain < 1) return;
+    S.points += gain; S.glyphs = 0; S.run = 0; S.gens = {}; S.clickLv = 0;
+    render(); save();
+  });
+
+  const openOshi = () => $('oshiModal').classList.add('open');
+  $('changeOshi').addEventListener('click', openOshi);
+  document.querySelectorAll('.pick button').forEach((b) => b.addEventListener('click', () => {
+    S.oshi = b.dataset.oshi; $('oshiModal').classList.remove('open'); render(); save();
+  }));
+  $('offOk').addEventListener('click', () => $('offModal').classList.remove('open'));
+
+  // 테스트 패널: 실서비스에서는 치지직 로그인/구독 상태와 방송 상태로 대체
+  $('subCta').addEventListener('click', () => { if (!S.sub) { S.sub = true; render(); save(); } });
+  $('devSub').addEventListener('change', (e) => { S.sub = e.target.checked; render(); save(); });
+  $('devLive').addEventListener('change', (e) => { S.live = e.target.checked; render(); save(); });
+  $('devMonths').addEventListener('input', (e) => { S.subMonths = +e.target.value; render(); save(); });
+  $('devOff1').addEventListener('click', () => { offline(3600); render(); save(); });
+  $('devOff8').addEventListener('click', () => { offline(8 * 3600); render(); save(); });
+  $('devReset').addEventListener('click', () => { if (confirm('진행을 모두 지우고 처음부터 시작할까요?')) { S = fresh(); save(); render(); openOshi(); } });
+
+  $('nameA').textContent = CONFIG.members.a.name;
+  $('nameB').textContent = CONFIG.members.b.name;
+  if (!S.oshi) openOshi();
+  tick();
+  setInterval(tick, 100);
+  setInterval(save, 5000);
+  window.addEventListener('pagehide', save);
+})();
+</script>
+</body>
+</html>

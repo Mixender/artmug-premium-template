@@ -3,7 +3,7 @@ import math
 from PIL import Image
 from ran64 import ell, ring, stroke, rect
 
-C = dict(white='#ffffff', pink='#ff9ccb', pink_d='#ee6fb0', gold='#f7c93e', gold_l='#fff1a8', gold_d='#c98a1a')
+C = dict(white='#ffffff', pink='#ff9ccb', pink_d='#ee6fb0', gold='#f7c93e', gold_l='#fff1a8', gold_d='#c98a1a', red='#ff3b4e', red_d='#a8182e', red_l='#ffe1d6')
 
 
 def _img(size, buf):
@@ -134,22 +134,22 @@ def thrust():
 
 
 def bolt():
-    """키요's ranged shot: a white-hot core with a flickering pink tail, flying right. 4 looping frames, 32x32."""
+    """키요's ranged shot: a pale-hot core with a flickering red tail, flying right. 4 looping frames, 32x32."""
     frames = []
     for i in range(4):
         buf = {}
         w = (0, 1, 0, -1)[i]
         for k, (x0, x1, yy) in enumerate([(2, 14, -3 + w), (0, 16, 0), (3, 13, 3 - w)]):      # tail streaks
             for p in stroke((x0 + (i * 3 + k * 2) % 5, 16 + yy), (x1, 16 + yy * 0.5), 0.5, 1.0):
-                buf[p] = 'pink_d'
+                buf[p] = 'red_d'
         for p in stroke((10, 16), (22, 16), 1.5, 3.4):
-            buf[p] = 'pink'
+            buf[p] = 'red'
         for p in ell(23, 16, 4.2 + (i % 2) * 0.6, 3.6):
-            buf[p] = 'pink'
+            buf[p] = 'red'
         for p in ell(24, 16, 2.6, 2.0 + (i % 2) * 0.5):
-            buf[p] = 'white'
+            buf[p] = 'red_l'
         for x, y in [(29, 16), (27, 12 - w), (27, 20 + w)]:
-            buf[(x, y)] = 'white'
+            buf[(x, y)] = 'red_l'
         frames.append(_img(32, buf))
     return frames
 

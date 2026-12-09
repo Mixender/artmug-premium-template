@@ -72,7 +72,7 @@
   .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .pick button { padding: 18px 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel-2); transition: transform 160ms var(--ease), border-color 160ms; }
   .pick button:hover { transform: translateY(-3px); border-color: rgba(255,255,255,.25); }
-  .pick img { display: block; width: auto; height: 81px; margin: 0 auto; image-rendering: pixelated; }
+  .pick img { display: block; width: 80px; height: 80px; margin: 0 auto; image-rendering: pixelated; }
   .pick b { display: block; font-size: 38px; line-height: 1.1; font-weight: 500; }
   .pick .pa b { font-family: Georgia, serif; color: var(--a); }
   .pick .pb b { font-family: ui-monospace, Menlo, monospace; color: var(--b); font-size: 32px; padding: 4px 0; }
@@ -187,8 +187,8 @@
   // ── 밸런스 설정: 멤버 이름과 수치는 여기서만 바꾸면 됩니다 ──
   const CONFIG = {
     members: {
-      a: { name: '멤버 A (세리프)', glyph: 'Aa', color: '#f2a7c3', skill: '세리프 슬래시' },
-      b: { name: '멤버 B (코드)', glyph: '</>', color: '#8fc7ff', skill: '컴파일 버스트' },
+      a: { name: '루리카', glyph: 'Aa', color: '#f2a7c3', skill: '세리프 슬래시' },
+      b: { name: '란', glyph: '</>', color: '#8fc7ff', skill: '컴파일 버스트' },
     },
     oshi: { a: { cdmg: 0.5, spd: 1 }, b: { cdmg: 0, spd: 1.2 } },
     liveMult: 2,
@@ -238,7 +238,7 @@
   const cost = (s) => Math.ceil(s.cost * Math.pow(s.growth, lv(s.id)));
 
   // ── 전투 상태 (저장하지 않음) ──
-  const HERO_X = 0.2, HERO_SIZE = 48, GAP = 8;
+  const HERO_X = 0.2, HERO_SIZE = 44, GAP = 10;
   const size = (m) => m.boss ? 80 : 42;
   let mons = [], floats = [], boss = null, bossT = 0, atkT = 0, spawnT = 0, skillT = 3, slash = 0, lunge = 0, scroll = 0, walking = true, tapT = 0, clock = 0;
 
@@ -295,17 +295,9 @@
 
 
   // ── 도트 스프라이트: 문자 한 칸이 1픽셀, 팔레트 글자로 색을 지정 ──
-  const BODY = [
-    '.KHSSSESSESHK...', '.KHSSSESSESK....', '..KhSSSSSSK.....', '...KKCCCCKK.....', '..KCCCCACCCK....',
-    '..KSCCCACCSK....', '...KCCCCCCK.....', '...KcCCCCcK.....',
-  ];
-  const LEGS = [['...KBBKKBBK.....', '...KKK..KKK.....'], ['....KBBBBK......', '....KKKKKK......']];
-  const HAIR = {
-    b: ['......KK........', '....KKHHKKK.....', '..KKHHHHHHHK....', '.KHHHHHHHHHHK...', '.KHHHHHhHHHHK...', '.KHhSSSSSSHHK...'],
-  };
-  // 멤버 A: 전달받은 캐릭터 시안 기준 (분홍 고리 양갈래, 헤일로, 날개, 흰 가운, 상어 슬리퍼)
-  const A_TOP = ['.....Y..YYYYYYYY..Y.....', '......YY........YY......', '........YYYYYYYY........', '...........KK...........', '........KKKHHKKK........', '..KKK.KKHHHHHHHHKK.KKK..', '.KHHHKHHHHHHHHHHHHKHHHK.', 'KHKKHKHHHHHHHHHHHHKHKKHK', 'KHK.KHHRRHHHHHHHHHHK.KHK', 'KHKKHHHHHHHHHHHHHHHHKKHK', '.KHHKHHhSSHHhSSSHHHKHHK.', '..KKKHSEKSSSSSSEKSHKKK..', '....KHSEKSSSSSSEKSHK....', '....KHSSSSKMMKSSSSHK....', '.....KhSSSSSSSSSShK.....', '........KSKKKKSK........', '..FF.KKKSTTTTTTSKKK.FF..', '.FFFKWWWKTTTLTTKWWWKFFF.', 'FFFfKWWWKTTLLTTKWWWKfFFF', 'FFffKWWwWKSSSSKWwWWKffFF', '.FffKWWwWKDDDDKWwWWKffF.', '..ffKWWwKDDddDDKwWWKff..'];
-  const A_LEGS = [['....KWWwKSSKKSSKwWWK....', '....KWwKKSSKKSSKKwWK....', '.....KK.KYYKKYYK.KK.....', '.......KBBBKKBBBK.......', '.......KKKKKKKKKK.......'], ['....KWWwKKSSSSKKwWWK....', '....KWwK.KSSSSK.KwWK....', '.....KK..KYYYYK..KK.....', '........KBBBBBBK........', '........KKKKKKKK........']];
+  // 달리기 8프레임 시트(32×32, 오른쪽 방향). tools/make_sprites.py가 아래 줄을 다시 써넣습니다.
+  /*SPRITES*/ const RUN_SHEETS = { a: 'data:image/png;base64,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', b: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQAAAAAgCAYAAAD9qabkAAAGEElEQVR4nO1dv2sbVxz/qDRD5CEd0gikJdy5McYg4jU1XYw1eLJx1v4B9mQwHpqlpkMXE9rJDnRMMR1i4ikEG2MobpIWioXBhDo+oSESqC7UdWnW6yB9z0+nd6e70/vhO70PCE7WnT6f+37e+77vvXs6AwYGBgYGyVAsWO4w8w87dMdfN792ATr5iwXL/e616+rSoJufNOji1s2vO/66+bUL0MlfLFguvUgDvYaBnzQY/9Ptf24QAbS9uuNgfc72Pmu2aom/97rzE+/qjhO4z/qcLU2Dbn6/DtJi/L9CmvyPLTJrAYjLHcYrW4NuftIAGP/7IS3+xxKYxQDI4JahQTd/XA3G/3T4/5EsAas7jtAJGt38SaBbg0h+3fHXzZ8EujVE4Y+cAGQJSCN/tVoT/ZWp4o8K478ciORPlACyFACD+NAdf938WYLUCmAYsGw5WLacwPciEDaKqeA3CEba/f94MGnwyL6v2dz3siGbP2zWmbi++PY/OD/ZaBzvdr2PO2nD4w3ils0fFcb/dPvfNwHoCgBPg0r+KLeb+mHZcrCekHtmbQ8AcP++BaA9oxtXS1J+vxbA+J8EafA/MAHoDIAoDSIMANC1yISn5edHI8CjduP7Y24FPwAY6zTGQbj31mZAKpqtWm59zubOhIvkZ3UAxn8g2/5zE4DOALAaWC7SoMMAupfKjkTVag2weo8f23nsbZfKlYHvAwcdL5Pf+D88/vdMAvoDQIsJ/F8UNBM7tvPYEzFoA6xWa1ifs7kLGmTys2CP72Rh77NSuRJ4XBJuf+z9x8vm52kw/mfb/54d+onwf94IyLSiGqBK/n7ctM/dew+4x9dPX3nbSRsejTJBx6vgN/4Pj/9dlwBRAgAA77a+BgDcvfcAnz9cG0hAEsjib7Zqub21mVADeJh5+hB7Xz5LzOvXEPcYUfzG/+HzvysB9AtAUPZR3QBl8Ys4Ps3Q3QGM/+EIG/2TomcSMKjjA+2MG4ZPPrUBIHYDYrmTJCDdoMaXBX6dHSBpAtINFf6HtX3ip/4XJ3aR1gGwxPXTVz2JgA1AR0RsIYQk1z6DBMAgOooFy2X89aA7AelOwLLBtn1e/2MRtw/0TQCdL3Ibx7uhs44AcHHu4Gh7A5MLS8J/iikrAIPg4u+WbAouGu9PMTJyy3t/sr+JielFJdwHT1Yw/9WPPX//5dla3/aRNajy398H/f4TDp6sxO57kXcsFiy32arligXLvZG/zRVwce6wgoWiWLC8AATxJwlAEh038rdRf7OFielFnOxvAgAmphdxce4oeRIPe/5+foLMB3KE+a/6/IGrBKiS3+8/cHVbTvbDUHj++zVE1RErAdB2WANU8TgmXfx+HQC821B/vjsDAOkJqB8/QYYONv71N1tdn+lOgICY+/5RNQDA0fYGgHas2duRsnUUC5bLchP8t0Sj6Ij0YyCWkEDEpXIFjeNdz4hSuSKt/L5akQX34Ok3ANoN/85nozjZ31RWgvJWhqmGv8ER/D6JAlVgLErlisdH1ZdstKtQuBcf/lLa6Xo1dHtP/UA2eH2RzrtUrnQNDJ2KObQ/Rv41YP1m2duen53qCjYRRyUVAVbPHXyQSRUJpOf5i0PMz05JOX9qdNTQeCXn5MKSe7S9QXMxQnVc5q8mAMdH26vzJheWvNFQBicP1AFZPdcBpOftmYPxUVtoHHhVB9C7UpHdNwoSPQ/g+YvDLhJaKkoNsnG8q3R0/O19XgtvEPzxEQEagdnOz1uiC7STUf1mWYoOwtszx5sX6iQCAO0GqsMD0qOCy1+C8zwQqYf4/JxhCeYyb+Myb/fVEakCaLZqufnZKdf/t4j6hYOnR0X5xYItiXmXHjLik2TEE1WRNFu13Piofa3aAOmRddkTB7Ljw1a8cSGjIglEsWC5buvMdVtnSv9JgkpOXef4z79u1yuIu1iwtP2jkNbhS7d1+FJpXLLOWSxY7q+/N7te/XijtoGBnwjEg8xroWFFnBFGZ7xVzIXoRJTyXzSSVODa4h5npJLFmTW+tCDJSCWaM2t8siG8ArgO14qqKw9T6bRxHeaKVFceaa90/gc0Dcw/O7GqEQAAAABJRU5ErkJggg==' }; /*END*/
+  const runImg = { a: new Image(), b: new Image() };
   const WEAPON = {
     a: ['....WW', '...WWw', '..WWw.', '.WWw..', '.Ww...', 'Kw....'],
     b: ['AAA', '.A.', '.A.', '.A.', '.A.', '.A.', 'AAA'],
@@ -335,8 +327,6 @@
     rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = white ? '#fff' : pal[ch]; g.fillRect(x, y, 1, 1); } }));
     return (baked[key] = c);
   }
-  const HERO_SCALE = { a: 2, b: 3 };
-  const heroSprite = (o, frame) => bake('hero' + o + frame, o === 'a' ? A_TOP.concat(A_LEGS[frame]) : HAIR[o].concat(BODY, LEGS[frame]), HERO_PAL[o]);
   const weaponSprite = (o) => bake('weapon' + o, WEAPON[o], HERO_PAL[o]);
   const monPal = (hue) => ({ K: '#14131c', W: '#ffffff', M: `hsl(${hue} 55% 62%)`, m: `hsl(${hue} 48% 46%)`, R: '#ffd98a' });
   const monSprite = (mo, white) => mo.boss ? bake('boss', BOSS, monPal(350), white) : bake('mon' + mo.shape + mo.hue, MON[mo.shape], monPal(mo.hue), white);
@@ -360,12 +350,10 @@
     ctx.fillStyle = 'rgba(255,255,255,.08)'; for (let px = -(scroll % 44); px < W; px += 44) ctx.fillRect(px, gy + 12, 22, 2);
     // 주인공
     ctx.imageSmoothingEnabled = false;
-    const o = S.oshi || 'a', step2 = walking ? Math.floor(clock * 7) % 2 : 0, atkPose = lunge > 0;
-    const hx = W * HERO_X + (atkPose ? 6 : 0), hs = HERO_SIZE, spr = heroSprite(o, step2), sc = HERO_SCALE[o];
-    const hy = gy - hs - (step2 ? 3 : 0);
-    blit(spr, hx - spr.width * sc / 2, gy - spr.height * sc - (step2 ? 2 : 0), sc);
-    const wp = weaponSprite(o);
-    blit(wp, hx + (o === 'a' ? 20 : 10) + (atkPose ? 8 : 0), hy + (o === 'a' ? 16 : 10) + (atkPose ? 10 : 0), o === 'a' ? 2 : 3);
+    const o = S.oshi || 'a', atkPose = lunge > 0, frame = walking ? Math.floor(clock * 12) % 8 : 2;
+    const hx = W * HERO_X + (atkPose ? 6 : 0);
+    if (runImg[o].complete && runImg[o].naturalWidth) ctx.drawImage(runImg[o], frame * 32, 0, 32, 32, Math.round(hx - 32), Math.round(gy - 64), 64, 64);
+    if (atkPose) blit(weaponSprite(o), hx + 22, gy - 40, o === 'a' ? 3 : 3);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     // 몬스터
     mons.forEach((mo) => {
@@ -376,7 +364,7 @@
     });
     // 스킬 연출
     if (slash > 0) { ctx.strokeStyle = m.color; ctx.globalAlpha = slash / 0.35; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(hx + 20, gy - 70); ctx.quadraticCurveTo(W * 0.6, gy - 110, W * 0.95, gy - 14); ctx.stroke(); ctx.globalAlpha = 1;
-      ctx.fillStyle = m.color; ctx.font = '800 13px system-ui, sans-serif'; ctx.fillText(m.skill, hx + 6, gy - hs - 18); }
+      ctx.fillStyle = m.color; ctx.font = '800 13px system-ui, sans-serif'; ctx.fillText(m.skill, hx + 6, gy - 74); }
     // 피해량·획득 표시
     floats.forEach((f) => { ctx.globalAlpha = 1 - f.t / 0.8; ctx.fillStyle = f.gold ? '#ffd98a' : f.crit ? '#ffb36b' : '#fff';
       ctx.font = `800 ${f.crit ? 17 : 13}px system-ui, sans-serif`; ctx.fillText(f.text + (f.crit ? '!' : ''), W * f.x, H * f.y - f.t * 46); });
@@ -474,7 +462,10 @@
   $('devOff8').addEventListener('click', () => { offline(8 * 3600); ui(); save(); });
   $('devReset').addEventListener('click', () => { if (confirm('진행을 모두 지우고 처음부터 시작할까요?')) { S = fresh(); mons = []; boss = null; save(); ui(); openOshi(); } });
 
-  $('imgA').src = heroSprite('a', 0).toDataURL(); $('imgB').src = heroSprite('b', 0).toDataURL();
+  ['a', 'b'].forEach((o) => {
+    runImg[o].onload = () => { const c = document.createElement('canvas'); c.width = c.height = 32; c.getContext('2d').drawImage(runImg[o], 64, 0, 32, 32, 0, 0, 32, 32); $(o === 'a' ? 'imgA' : 'imgB').src = c.toDataURL(); };
+    runImg[o].src = RUN_SHEETS[o];
+  });
   $('nameA').textContent = CONFIG.members.a.name;
   $('nameB').textContent = CONFIG.members.b.name;
   window.addEventListener('resize', resize);

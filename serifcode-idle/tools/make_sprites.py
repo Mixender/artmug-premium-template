@@ -38,12 +38,15 @@ def main():
     run = ', '.join('%s: %s' % (k, export(name + '-run', [rig.render(f) for f in range(rig.N)], 8)) for k, (name, rig) in HEROES.items())
     atk = ', '.join('%s: [%s]' % (k, ', '.join(export('%s-attack-%s' % (name, kind), [rig.render_attack(kind, i) for i in range(rig.ATK_N)], 8) for kind in rig.ATTACKS))
                     for k, (name, rig) in HEROES.items())
+    # per-hero extras: skill cast (12 frames), hurt (6) and collapse (12)
+    extra = ', '.join('%s: { skill: %s, hurt: %s, down: %s }' % (k, export(name + '-skill', [rig.render_skill(i) for i in range(rig.ATK_N)], 8),
+                      export(name + '-hurt', rig.render_hurt(), 8), export(name + '-down', rig.render_down(), 8)) for k, (name, rig) in HEROES.items())
     effects = ', '.join('%s: %s' % (k, export('fx-' + k, make(), 6)) for k, make in fx.SHEETS.items())
     mons = ', '.join(export('monster-' + k, make(), 8) for k, make in monsters.NORMAL.items())
-    boss = export('monster-boss', monsters.boss(), 6)
+    boss = ', '.join(export('boss-' + key, make(), 6) for key, _, make in monsters.BOSSES)
     html_path = os.path.join(ROOT, 'index.html')
     html = open(html_path, encoding='utf-8').read()
-    block = "/*SPRITES*/ const RUN_SHEETS = { %s }, ATK_SHEETS = { %s }, FX_SHEETS = { %s }, MON_SHEETS = [%s], MON_NAMES = %s, BOSS_SHEET = %s; /*END*/" % (run, atk, effects, mons, json.dumps(monsters.NAMES, ensure_ascii=False), boss)
+    block = "/*SPRITES*/ const RUN_SHEETS = { %s }, ATK_SHEETS = { %s }, HERO_SHEETS = { %s }, FX_SHEETS = { %s }, MON_SHEETS = [%s], MON_NAMES = %s, BOSS_SHEETS = [%s], BOSS_NAMES = %s; /*END*/" % (run, atk, extra, effects, mons, json.dumps(monsters.NAMES, ensure_ascii=False), boss, json.dumps([n for _, n, _ in monsters.BOSSES], ensure_ascii=False))
     assert '/*SPRITES*/' in html
     html = re.sub(r'/\*SPRITES\*/.*?/\*END\*/', lambda m: block, html, flags=re.S)
     open(html_path, 'w', encoding='utf-8').write(html)

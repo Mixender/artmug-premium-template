@@ -288,6 +288,149 @@ def boss():
     return out
 
 
+def boss_semicolon():
+    """사라진 세미콜론: a huge floating semicolon, dot and comma drifting apart and together."""
+    A, B, H = '#c9b8ff', '#8f7ad6', '#f1ecff'
+    out = []
+    for f in range(4):
+        buf = {}
+        bob = [0, -1, -2, -1][f]
+        gap = [0, 1, 2, 1][f]
+        dot = ell(21, 11 + bob - gap, 8.5, 8.5)
+        tail = ell(21, 29 + bob, 9.5, 8.5) | poly([(25, 33 + bob), (31, 30 + bob), (24, 42 + bob), (15, 43 + bob), (19, 36 + bob)])
+        for shape in (dot, tail):
+            _put(buf, shape, A)
+            _tone(buf, shape - shift(shape, -2, -3), A, B)
+        _put(buf, rect(16, 5 + bob - gap, 18, 6 + bob - gap), H)
+        for ex in (14, 21):                                      # glaring eyes on the dot
+            _put(buf, rect(ex, 10 + bob - gap, ex + 3, 13 + bob - gap), '#ffffff')
+            _put(buf, rect(ex, 11 + bob - gap, ex + 1, 13 + bob - gap), INK)
+        _put(buf, stroke((13, 8 + bob - gap), (18, 10 + bob - gap), 0.5) | stroke((26, 8 + bob - gap), (21, 10 + bob - gap), 0.5), INK)
+        _put(buf, rect(14, 29 + bob, 24, 30 + bob + (f % 2)), INK)      # mouth on the comma
+        for x in range(14, 25, 3):
+            buf[(x, 29 + bob)] = '#ffffff'
+        out.append(_img(44, buf))
+    return out
+
+
+def boss_loop():
+    """무한 루프: a serpent biting its own tail, scales circling forever."""
+    A, B, D = '#58c9a0', '#2f8a72', '#1d5a4c'
+    out = []
+    for f in range(4):
+        buf = {}
+        for (x, y) in ring(23, 23, 18, 16, 6):
+            a = math.atan2(y - 23, x - 23)
+            band = int((a / (2 * math.pi) * 12 + f * 0.5) % 2)
+            buf[(x, y)] = A if band else B
+        inner = ring(23, 23, 13.5, 11.5, 1.5)
+        _tone(buf, inner, A, D); _tone(buf, inner, B, D)
+        head = ell(7, 24, 7, 7.5)
+        _put(buf, head, A)
+        _tone(buf, head - shift(head, 0, -3), A, B)
+        _put(buf, rect(3, 20, 7, 23), '#ffffff'); _put(buf, rect(3, 21, 4, 23), INK)
+        _put(buf, stroke((2, 18), (8, 20), 0.5), INK)
+        _put(buf, rect(4, 28, 12, 28 + (f % 2)), INK)             # jaw clamped on the tail
+        buf[(5, 29 + f % 2)] = '#ffffff'; buf[(9, 29 + f % 2)] = '#ffffff'
+        _put(buf, poly([(9, 16), (11, 11), (13, 17)]) | poly([(4, 17), (3, 12), (7, 16)]), D)   # crest
+        out.append(_img(44, buf))
+    return out
+
+
+def boss_font():
+    """깨진 폰트: a cracked slab-serif letter A whose rows keep slipping out of place."""
+    A, B, H = '#f3e6d0', '#b9a888', '#ff6fb0'
+    out = []
+    letter = (poly([(22, 3), (40, 40), (31, 40), (28, 32), (16, 32), (13, 40), (4, 40)]) - poly([(22, 13), (26, 26), (18, 26)])) | rect(2, 40, 16, 42) | rect(28, 40, 42, 42) | rect(18, 2, 26, 4)
+    for f in range(4):
+        buf = {}
+        for (x, y) in letter:
+            slip = {0: 0, 1: (3 if 8 <= y <= 11 else 0), 2: (-3 if 34 <= y <= 37 else 0), 3: (2 if 18 <= y <= 20 else 0)}[f]
+            buf[(x + slip, y)] = B if x > 24 + (y - 3) * 0.2 else A
+        crack = [(22, 4), (20, 8), (23, 11), (21, 14)]
+        for p0, p1 in zip(crack, crack[1:]):
+            _put(buf, stroke(p0, p1, 0.5), INK)
+        for ex in (16, 24):                                      # eyes on the crossbar
+            _put(buf, rect(ex, 27, ex + 3, 30), INK)
+            buf[(ex, 28)] = H
+        _put(buf, {(19, 31), (20, 31), (21, 30), (22, 31), (23, 31)}, INK)
+        for (x, y) in [[(41, 9), (3, 30)], [(43, 20), (2, 12)], [(40, 30), (1, 22)], [(42, 14), (3, 36)]][f]:
+            buf[(x, y)] = H; buf[(x + 1, y)] = A
+        out.append(_img(44, buf))
+    return out
+
+
+def boss_clock():
+    """마감 전날: a furious alarm clock one minute to midnight, bells rattling."""
+    A, B, F, Fd, G, Gd = '#e8505f', '#a8303f', '#f7efe0', '#cdbfa3', '#f7c93e', '#c98a1a'
+    out = []
+    for f in range(4):
+        buf = {}
+        sh = [-1, 1, -1, 1][f]                                   # shake
+        _put(buf, rect(13 + sh, 38, 17 + sh, 42) | rect(27 + sh, 38, 31 + sh, 42), B)
+        for bx, c in ((11, G), (33, Gd)):                        # bells
+            bell = ell(bx + sh * 2, 8, 6, 4.5)
+            _put(buf, bell, c)
+        _put(buf, rect(21 + sh, 3, 23 + sh, 9), Gd)
+        _put(buf, rect(19 + sh * 3, 2, 25 + sh * 3, 4), G)        # hammer
+        body = ell(22 + sh, 25, 16, 15)
+        _put(buf, body, A)
+        _tone(buf, body - shift(body, -2, -4), A, B)
+        face = ell(22 + sh, 25, 12, 11.5)
+        _put(buf, face, F)
+        _tone(buf, face - shift(face, -1, -3), F, Fd)
+        c = (22 + sh, 26)
+        ang = -math.pi / 2 - 0.12 + f * 0.03                     # minute hand creeping to twelve
+        _put(buf, stroke(c, (c[0] + math.cos(ang) * 9, c[1] + math.sin(ang) * 9), 0.6), INK)
+        _put(buf, stroke(c, (c[0] - 1, c[1] - 6), 0.9), B)
+        for ex in (15 + sh, 25 + sh):
+            _put(buf, rect(ex, 21, ex + 3, 23), INK)
+            buf[(ex, 21)] = '#ffffff'
+        _put(buf, stroke((13 + sh, 18), (19 + sh, 20), 0.5) | stroke((31 + sh, 18), (25 + sh, 20), 0.5), INK)
+        _put(buf, {(16 + sh + k, 31 + (k % 2)) for k in range(12)}, INK)
+        out.append(_img(44, buf))
+    return out
+
+
+def boss_merge():
+    """병합 충돌: two halves that refuse to merge, heads snapping at each other across a jagged seam."""
+    R, Rd, U, Ud = '#e8505f', '#a8303f', '#5b8fe8', '#3a62b0'
+    out = []
+    for f in range(4):
+        buf = {}
+        bob = [0, 1, 0, -1][f]
+        _put(buf, rect(11, 39, 17, 42), Rd); _put(buf, rect(27, 39, 33, 42), Ud)
+        body = ell(22, 28, 17, 12.5)
+        for (x, y) in body:
+            buf[(x, y)] = R if x < 22 + ((y // 3) % 2) * 2 - 1 else U
+        _tone(buf, body - shift(body, 0, -4), R, Rd); _tone(buf, body - shift(body, 0, -4), U, Ud)
+        for y in range(17, 41):                                  # jagged seam
+            buf[(21 + ((y // 3) % 2) * 2, y)] = '#ffffff'
+        for cx, c, d, b2, s in ((11, R, Rd, bob, 1), (33, U, Ud, -bob, -1)):
+            head = ell(cx, 13 + b2, 8.5, 8)
+            _put(buf, head, c)
+            _tone(buf, head - shift(head, 0, -3), c, d)
+            ex = cx + s * 2
+            _put(buf, rect(ex - 1, 10 + b2, ex + 2, 13 + b2), '#ffffff')
+            _put(buf, rect(ex + (1 if s > 0 else -1), 11 + b2, ex + (2 if s > 0 else 0), 13 + b2), INK)
+            _put(buf, stroke((ex - 2 * s, 7 + b2), (ex + 3 * s, 9 + b2), 0.5), INK)
+            for k in range(3):                                   # <<< and >>> marks
+                mx = cx - 4 + k * 3
+                _put(buf, {(mx + (1 if s > 0 else 0), 16 + b2), (mx + (0 if s > 0 else 1), 17 + b2), (mx + (1 if s > 0 else 0), 18 + b2)}, '#ffffff')
+        out.append(_img(44, buf))
+    return out
+
+
+# 보스 6종: 스테이지 순서대로 돌아가며 나옵니다.
+BOSSES = [
+    ('semicolon', '사라진 세미콜론', boss_semicolon),
+    ('loop', '무한 루프', boss_loop),
+    ('font', '깨진 폰트', boss_font),
+    ('clock', '마감 전날', boss_clock),
+    ('merge', '병합 충돌', boss_merge),
+    ('ogre', '스파게티 오우거', boss),
+]
+
 # 일반 몬스터 20종: 열 가지 몸에 두 가지 변종씩. 이 순서대로 스테이지에 등장합니다.
 KINDS = [
     ('slime', '오타 슬라임', lambda: slime()),
@@ -316,6 +459,13 @@ NAMES = [name for _, name, _ in KINDS]
 
 if __name__ == '__main__':
     import sys
+    if len(sys.argv) > 2:
+        prev = Image.new('RGBA', (len(BOSSES) * 92, 90), (42, 41, 64, 255))
+        for k, (_, _, make) in enumerate(BOSSES):
+            frames = make()
+            prev.alpha_composite(frames[0], (k * 92, 0)); prev.alpha_composite(frames[1], (k * 92 + 46, 0))
+            prev.alpha_composite(frames[2], (k * 92, 46)); prev.alpha_composite(frames[3], (k * 92 + 46, 46))
+        prev.resize((prev.width * 3, prev.height * 3), Image.NEAREST).save(sys.argv[1]); sys.exit()
     prev = Image.new('RGBA', (10 * 50, 4 * 26), (42, 41, 64, 255))
     for k, make in enumerate(NORMAL.values()):
         frames = make()

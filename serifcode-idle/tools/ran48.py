@@ -99,6 +99,81 @@ def attack_pose(kind, t):
     return READY
 
 
+def keyed(keys, times, t):
+    """Pose at time t (0..1) along a list of key poses. Numbers ease between keys; other
+    values (switches such as 'no_halo') flip halfway between the two keys."""
+    t = min(max(t, 0), times[-1])
+    for i in range(len(keys) - 1):
+        t0, t1 = times[i], times[i + 1]
+        if t0 <= t <= t1:
+            u = (t - t0) / (t1 - t0)
+            e = u * u * (3 - 2 * u)
+            pose = {k: _mix(keys[i][k], keys[i + 1][k], e) for k in READY}
+            for k in ('dy', 'lag', 'wf', 'lean', 'hx'):
+                pose[k] = round(pose[k])
+            src = keys[i + 1] if u > 0.5 else keys[i]
+            pose.update({k: v for k, v in src.items() if k not in READY})
+            return pose
+    return dict(keys[-1])
+
+
+# Skill cast (헤일로 레이저): gather low, then throw one hand to the sky and hold while her halo
+# leaves her head to fire from above.
+SKILL = [
+    READY,
+    dict(dy=2, lag=0, lean=1, hx=0, th=0.5, wf=2, near_foot=(6, 16), far_foot=(-5, 16), near_arm=((1, 4), (3, 7)), far_arm=((0, 4), (2, 6))),
+    dict(dy=-1, lag=1, lean=0, hx=0, th=2.0, wf=-2, near_foot=(5, 16), far_foot=(-4, 16), near_arm=((1, -4), (1, -10)), far_arm=((-2, 3), (-4, 5)), no_halo=True),
+    dict(dy=-1, lag=0, lean=0, hx=0, th=3.0, wf=-1, near_foot=(5, 16), far_foot=(-4, 16), near_arm=((1, -4), (2, -10)), far_arm=((-2, 3), (-4, 5)), no_halo=True),
+    READY,
+]
+SKILL_TIMES = [0.0, 0.15, 0.3, 0.8, 1.0]
+
+
+def render_skill(i):
+    return draw(keyed(SKILL, SKILL_TIMES, i / ATK_N))
+
+
+# Taking a hit: knocked back onto the rear foot, arms thrown up, eyes squeezed shut.
+HURT = [
+    READY,
+    dict(dy=1, lag=-1, lean=-4, hx=-3, th=1.0, wf=-2, near_foot=(7, 16), far_foot=(-3, 16), near_arm=((3, -1), (6, -4)), far_arm=((4, 1), (7, -1)), hurt=True),
+    dict(dy=2, lag=1, lean=-3, hx=-2, th=2.0, wf=0, near_foot=(7, 16), far_foot=(-3, 16), near_arm=((3, 1), (6, -1)), far_arm=((3, 2), (6, 1)), hurt=True),
+    READY,
+]
+HURT_TIMES = [0.0, 0.25, 0.7, 1.0]
+HURT_N = 6
+FALL_ANGLES = [0, 0, 8, 22, 42, 66, 90, 84, 90, 90, 90, 90]     # degrees tipped backward per frame, with one bounce
+
+
+def fall_frames(draw, hurt):
+    """Collapse: stagger in the hurt pose with knees giving way, then tip over backward and lie
+    on the ground. The upright drawing is turned in quarter-clean steps and set back on the floor."""
+    out = []
+    for i, ang in enumerate(FALL_ANGLES):
+        pose = dict(hurt, dy=hurt['dy'] + min(i, 2), hurt=True)
+        src = draw(pose)
+        box = src.getbbox()
+        big = Image.new('RGBA', (SIZE * 2, SIZE * 2), (0, 0, 0, 0))
+        big.paste(src, (SIZE // 2, SIZE // 2))
+        rot = big.rotate(ang, resample=Image.NEAREST)
+        rb = rot.getbbox()
+        k = ang / 90
+        cx0 = (box[0] + box[2]) / 2
+        x_left = round((cx0 * (1 - k) + (SIZE / 2 - 2) * k) - (rb[2] - rb[0]) / 2)
+        frame = Image.new('RGBA', (SIZE, SIZE), (0, 0, 0, 0))
+        frame.alpha_composite(rot.crop(rb), (max(0, min(SIZE - (rb[2] - rb[0]), x_left)), max(0, 47 - (rb[3] - rb[1]))))
+        out.append(frame)
+    return out
+
+
+def render_hurt():
+    return [draw(keyed(HURT, HURT_TIMES, i / HURT_N)) for i in range(HURT_N)]
+
+
+def render_down():
+    return fall_frames(draw, HURT[2])
+
+
 def render(f):
     return draw(run_pose(f))
 
@@ -208,16 +283,22 @@ def draw(pose):
     part(rect(hc[0] + 2, hc[1] + 1, hc[0] + 4, hc[1] + 1), 'ink')                      # lash
     px(hc[0] + 3, hc[1] + 2, 'eye'); px(hc[0] + 3, hc[1] + 3, 'eye'); px(hc[0] + 4, hc[1] + 2, 'ink')
     px(hc[0] + 3, hc[1] + 5, 'lip'); px(hc[0] + 4, hc[1] + 5, 'lip')                   # closed mouth
+    if pose.get('hurt'):                                                               # eye squeezed shut: >
+        for ex, ey in ((3, 2), (3, 3), (4, 2)):
+            px(hc[0] + ex, hc[1] + ey, 'skin')
+        px(hc[0] + 2, hc[1] + 1, 'ink'); px(hc[0] + 3, hc[1] + 2, 'ink'); px(hc[0] + 4, hc[1] + 2, 'ink'); px(hc[0] + 2, hc[1] + 3, 'ink')
+        px(hc[0] + 3, hc[1] + 1, 'skin'); px(hc[0] + 4, hc[1] + 1, 'skin')
     part(rect(hc[0] - 2, hc[1] - 4, hc[0] - 1, hc[1] - 4), 'clip')
     px(hc[0], hc[1] - 7, 'hair'); px(hc[0] + 1, hc[1] - 8, 'hair')                     # ahoge
 
     arm(pose['near_arm'], (tx - 2, 21 + dy), False)
 
-    # halo with spikes, trailing the head by a frame
-    hy = hc[1] - 11 + (lag - dy)
-    part(ring(hc[0], hy, 7.5, 2.0, 1.0), 'halo')
-    for x, y in [(hc[0] - 9, hy - 1), (hc[0] + 9, hy - 1), (hc[0] - 3, hy - 3), (hc[0] + 5, hy + 3)]:
-        px(x, y, 'halo')
+    if not pose.get('no_halo'):                 # the halo is away overhead while she casts
+        # halo with spikes, trailing the head by a frame
+        hy = hc[1] - 11 + (lag - dy)
+        part(ring(hc[0], hy, 7.5, 2.0, 1.0), 'halo')
+        for x, y in [(hc[0] - 9, hy - 1), (hc[0] + 9, hy - 1), (hc[0] - 3, hy - 3), (hc[0] + 5, hy + 3)]:
+            px(x, y, 'halo')
 
     img = Image.new('RGBA', (SIZE, SIZE), (0, 0, 0, 0))
     for (x, y), col in buf.items():

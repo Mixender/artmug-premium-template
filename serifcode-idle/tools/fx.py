@@ -159,4 +159,4 @@ def spark_red():
     return spark('red', 'red', 'red_d', 'red_l')
 
 
-SHEETS = dict(bolt=bolt, sparkRed=spark_red, slash=slash, rise=rise, thrust=thrust, spark=spark, burst=burst)
+SHEETS = dict(bolt=bolt, sparkRed=spark_red, slash=slash, rise=rise, thrust=thrust, spark=spark)   # burst() is no longer used: the skill is drawn in code as a halo laser

@@ -8,7 +8,7 @@ import math
 from PIL import Image
 from ran64 import ell, stroke, poly, rect, shift
 import ran48
-from ran48 import N, SIZE, ATK_N, ATK_TIMES, READY, run_pose, _mix
+from ran48 import N, SIZE, ATK_N, ATK_TIMES, READY, run_pose, _mix, keyed, HURT, HURT_TIMES, HURT_N, fall_frames
 
 # 키요 fights from behind 란 at range, so her three attacks are casts that stay in place:
 # each winds up, releases a bolt at the strike key and recoils.
@@ -53,6 +53,31 @@ P = dict(
     sleeve='#f7a3c0', sleeve_d='#d6789c', strap='#6b4033', buckle='#f2d9a0', navy='#2a3157',
     tank='#ff7fae', tank_d='#d9548a', tank_l='#ffd0e2', red='#e0364f',
 )
+
+
+# Skill cast (탱크 폭탄): reach back for the tank, heave it overhead, hurl it and follow through.
+# `tank` says where the tank is drawn: on her back, in her hand, or gone once thrown.
+SKILL = [
+    READY,
+    dict(dy=1, lag=0, lean=-1, hx=0, th=0.3, wf=0, near_foot=(6, 16), far_foot=(-5, 16), near_arm=((-4, 1), (-8, 2)), far_arm=((2, 3), (4, 2))),
+    dict(dy=0, lag=0, lean=-3, hx=-2, th=1.0, wf=0, near_foot=(5, 16), far_foot=(-3, 16), near_arm=((-3, -4), (-6, -10)), far_arm=((3, 1), (6, -1)), tank='hand'),
+    dict(dy=1, lag=-1, lean=5, hx=3, th=2.2, wf=0, near_foot=(8, 16), far_foot=(-8, 16), near_arm=((6, -2), (11, -4)), far_arm=((-3, 2), (-6, 4)), tank='none'),
+    dict(dy=2, lag=2, lean=5, hx=3, th=3.2, wf=0, near_foot=(8, 16), far_foot=(-9, 16), near_arm=((5, 3), (9, 6)), far_arm=((-4, 1), (-7, 1)), tank='none'),
+    dict(READY, tank='none'),
+]
+SKILL_TIMES = [0.0, 0.2, 0.42, 0.52, 0.8, 1.0]
+
+
+def render_skill(i):
+    return draw(keyed(SKILL, SKILL_TIMES, i / ATK_N))
+
+
+def render_hurt():
+    return [draw(keyed(HURT, HURT_TIMES, i / HURT_N)) for i in range(HURT_N)]
+
+
+def render_down():
+    return fall_frames(draw, HURT[2])
 
 
 def render(f):
@@ -138,16 +163,21 @@ def draw(pose):
     for x in range(bx0, bx1 + 1):                                     # hem cut in even steps
         if (x - bx0) % 3 == 1:
             buf.pop((x, hem), None)
-    # pink water tank strapped to her back: white caps top and bottom, glassy highlight
-    tk = (tx - 8, 20 + dy)
-    tank = rect(tk[0], tk[1] + 1, tk[0] + 4, tk[1] + 9)
-    part(tank, 'tank')
-    tone(rect(tk[0], tk[1] + 1, tk[0], tk[1] + 9), 'tank', 'tank_d')
-    tone(rect(tk[0], tk[1] + 7, tk[0] + 4, tk[1] + 9), 'tank', 'tank_d')            # water line
-    part(rect(tk[0] + 3, tk[1] + 2, tk[0] + 3, tk[1] + 5), 'tank_l')
-    part(rect(tk[0], tk[1], tk[0] + 4, tk[1]) | rect(tk[0], tk[1] + 10, tk[0] + 4, tk[1] + 10), 'white')
-    part(rect(tk[0] + 1, tk[1] - 1, tk[0] + 3, tk[1] - 1), 'white_d')
-    px(tk[0] + 5, tk[1] + 2, 'white_d'); px(tk[0] + 5, tk[1] + 8, 'white_d')        # frame brackets to the jacket
+    def draw_tank(tk):
+        """Pink water tank with white caps; tk is its top-left corner."""
+        tank = rect(tk[0], tk[1] + 1, tk[0] + 4, tk[1] + 9)
+        part(tank, 'tank')
+        tone(rect(tk[0], tk[1] + 1, tk[0], tk[1] + 9), 'tank', 'tank_d')
+        tone(rect(tk[0], tk[1] + 7, tk[0] + 4, tk[1] + 9), 'tank', 'tank_d')            # water line
+        part(rect(tk[0] + 3, tk[1] + 2, tk[0] + 3, tk[1] + 5), 'tank_l')
+        part(rect(tk[0], tk[1], tk[0] + 4, tk[1]) | rect(tk[0], tk[1] + 10, tk[0] + 4, tk[1] + 10), 'white')
+        part(rect(tk[0] + 1, tk[1] - 1, tk[0] + 3, tk[1] - 1), 'white_d')
+
+
+    where = pose.get('tank', 'back')
+    if where == 'back':
+        draw_tank((tx - 8, 20 + dy))
+        px(tx - 3, 22 + dy, 'white_d'); px(tx - 3, 28 + dy, 'white_d')                # frame brackets to the jacket
 
     arm(pose['far_arm'], (tx + 2, 21 + dy), True)
     leg(pose['far_foot'], (hip[0] - 1, hip[1]), True)
@@ -189,6 +219,10 @@ def draw(pose):
     part(rect(hc[0] + 2, hc[1] + 1, hc[0] + 4, hc[1] + 1), 'ink')                      # lash
     px(hc[0] + 3, hc[1] + 2, 'eye'); px(hc[0] + 3, hc[1] + 3, 'eye'); px(hc[0] + 4, hc[1] + 2, 'ink')
     px(hc[0] + 3, hc[1] + 5, 'lip'); px(hc[0] + 4, hc[1] + 5, 'lip')                   # closed mouth
+    if pose.get('hurt'):                                                               # eye squeezed shut: >
+        for ex, ey in ((3, 2), (3, 3), (4, 2), (3, 1), (4, 1)):
+            px(hc[0] + ex, hc[1] + ey, 'skin')
+        px(hc[0] + 2, hc[1] + 1, 'ink'); px(hc[0] + 3, hc[1] + 2, 'ink'); px(hc[0] + 4, hc[1] + 2, 'ink'); px(hc[0] + 2, hc[1] + 3, 'ink')
     # goggles pushed up on the forehead, strap around the head
     part(rect(hc[0] - 7, hc[1] - 4, hc[0], hc[1] - 4), 'white_d')
     part(rect(hc[0] + 1, hc[1] - 6, hc[0] + 5, hc[1] - 3), 'white')
@@ -201,6 +235,9 @@ def draw(pose):
     part(rect(hc[0] - 3, hc[1] - 6, hc[0] - 1, hc[1] - 5), 'white_d')                  # ear mount
 
     arm(pose['near_arm'], (tx - 2, 21 + dy), False)
+    if where == 'hand':                                                               # tank hoisted in her throwing hand
+        hand = pose['near_arm'][1]
+        draw_tank((round(tx - 2 + hand[0]) - 1, round(21 + dy + hand[1]) - 9))
 
     img = Image.new('RGBA', (SIZE, SIZE), (0, 0, 0, 0))
     for (x, y), col in buf.items():

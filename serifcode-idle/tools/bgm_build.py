@@ -10,7 +10,7 @@ import numpy as np
 ROOT = os.path.dirname(os.path.abspath(__file__))
 raw = json.load(open(sys.argv[1]))
 SCALE = {1, 3, 4, 6, 8, 9, 11}                       # C# natural minor
-BAR0, BAR1 = 1, 91                                   # bars kept (drops the silent lead-in and the fade tail)
+BAR0, BAR1 = 9, 91                                   # bars kept (drops the silent lead-in and the fade tail)
 
 
 def snap(m):

@@ -1,4 +1,5 @@
-"""Monster sheets in the reference style: no outlines, flat two-tone colours. All face left."""
+"""Monster sheets. Outlined, softly shaded style: a dark tinted outline, a light body with one soft shade,
+small bright eyes with slit pupils. No pure black or white. All face left."""
 import math
 from PIL import Image
 from ran64 import ell, ring, stroke, poly, rect, shift
@@ -38,13 +39,61 @@ def vol(buf, shape, pal):
     _put(buf, shape - shift(shape, 1, 2), hi)
 
 
+def _lighten(c, k=0.5):
+    return '#' + ''.join('%02x' % round(int(c[i:i + 2], 16) + (255 - int(c[i:i + 2], 16)) * k) for i in (1, 3, 5))
+
+
+GLOW = '#f2c230'   # default eye colour when a monster has no accent of its own
+
+
 def glare(buf, x, y, col, s=1, brow=True):
-    """Angry glowing eye: a lit block with a dark pupil toward the left and a slanted brow. s mirrors the brow."""
+    """Small bright eye with a dark slit pupil, cat-like. A short brow line keeps the scowl. s mirrors the brow."""
+    if col == W:
+        col = GLOW
     _put(buf, rect(x, y, x + 2, y + 2), col)
-    _put(buf, rect(x, y + 1, x, y + 2), INK)
-    buf[(x + 2, y)] = W
+    _put(buf, rect(x + 1, y, x + 1, y + 2), INK)
     if brow:
         _put(buf, stroke((x - 1, y - 2 + (0 if s > 0 else 1)), (x + 3, y - 2 + (1 if s > 0 else 0)), 0.5), INK)
+
+
+def _darken(c, k=0.35):
+    return '#' + ''.join('%02x' % round(int(c[i:i + 2], 16) * (1 - k)) for i in (1, 3, 5))
+
+
+def styled(make, pal, line=None, soften=True):
+    """Repaint a monster in the outlined, softly shaded style: a dark tinted outline around the whole
+    silhouette (never pure black), a light body with one soft shade and a small highlight, and inner
+    lines in the outline colour. pal = (highlight, base, shade, deep)."""
+    hi, base, sh, deep = pal
+    line = line or _darken(deep, 0.4)
+    table = {INK: line, W: hi}
+    if soften:
+        table[deep] = sh                  # the darkest body tone merges into the shade so volumes stay soft
+    rgb = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+    table = {rgb(k): rgb(v) for k, v in table.items()}
+    edge = rgb(line)
+    out = []
+    for fr in make():
+        fr = fr.copy(); px = fr.load(); w, h = fr.size
+        solid = {(x, y) for y in range(h) for x in range(w) if px[x, y][3]}
+        for (x, y) in solid:
+            if px[x, y] in table:
+                px[x, y] = table[px[x, y]]
+        for (x, y) in solid:              # outline: every empty pixel that touches the body
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                p = (x + dx, y + dy)
+                if 0 <= p[0] < w and 0 <= p[1] < h and p not in solid:
+                    px[p] = edge
+        out.append(fr)
+    return out
+
+
+def flat(make, pal, extra=()):
+    return styled(make, pal)
+
+
+def flat_boss(make, base, line):
+    return styled(make, (_lighten(base, 0.55), base, base, line), line=_darken(line, 0.3), soften=False)
 
 
 def fangs(buf, x0, x1, y, h=2, col=INK):
@@ -655,40 +704,40 @@ def mega_dragon():
     return out
 
 
-MEGA = ('dragon', '커널 패닉 드래곤', mega_dragon)
+MEGA = ('dragon', '커널 패닉 드래곤', lambda: styled(mega_dragon, ('#ffffff', '#000001', '#000002', '#000003'), line='#1a1030', soften=False))
 
 # 보스 6종: 스테이지 순서대로 돌아가며 나옵니다.
 BOSSES = [
-    ('semicolon', '사라진 세미콜론', boss_semicolon),
-    ('loop', '무한 루프', boss_loop),
-    ('font', '깨진 폰트', boss_font),
-    ('clock', '마감 전날', boss_clock),
-    ('merge', '병합 충돌', boss_merge),
-    ('ogre', '스파게티 오우거', boss),
+    ('semicolon', '사라진 세미콜론', lambda: flat_boss(boss_semicolon, '#c9b8ff', _darken('#8f7ad6'))),
+    ('loop', '무한 루프', lambda: flat_boss(boss_loop, '#58c9a0', '#1d5a4c')),
+    ('font', '깨진 폰트', lambda: flat_boss(boss_font, '#f3e6d0', _darken('#b9a888'))),
+    ('clock', '마감 전날', lambda: flat_boss(boss_clock, '#e8505f', _darken('#a8303f'))),
+    ('merge', '병합 충돌', lambda: flat_boss(boss_merge, '#e8505f', _darken('#a8303f', 0.45))),
+    ('ogre', '스파게티 오우거', lambda: flat_boss(boss, '#e2586c', '#6e2440')),
 ]
 
 # 일반 몬스터 20종: 열 가지 몸에 두 가지 변종씩. 이 순서대로 스테이지에 등장합니다.
 KINDS = [
-    ('slime', '오타 슬라임', lambda: slime()),
-    ('beetle', 'bug 딱정벌레', lambda: beetle()),
-    ('glitch', 'NaN 글리치', lambda: glitch()),
-    ('ghost', '404 유령', lambda: ghost()),
-    ('bat', '캐시 박쥐', lambda: bat()),
-    ('mushroom', '레거시 버섯', lambda: mushroom()),
-    ('eye', '감시 눈알', lambda: eye()),
-    ('spike', '린트 가시공', lambda: spike()),
-    ('crab', '중괄호 게', lambda: crab()),
-    ('worm', 'while 지렁이', lambda: worm()),
-    ('slime-ink', '잉크 슬라임', lambda: slime(('#c9d2ff', '#5b6fd6', '#3a4aa0', '#232e6e'), '#151a44', drip=True)),
-    ('beetle-lady', '핫픽스 무당벌레', lambda: beetle(('#ffb3b3', '#e8505f', '#b0303f', '#6e1826'), '#7fe0b0', horn=False, spots=True)),
-    ('glitch-null', '널 포인터 블록', lambda: glitch(('#e3c8ff', '#b06ff0', '#7a44b8', '#4c2880'), '#7fe0b0', hollow=True)),
-    ('ghost-500', '500 원혼', lambda: ghost(('#ffe1d6', '#ffb3a8', '#d9756b', '#96423c'), '#ff3b4e', angry=True)),
-    ('bat-leak', '메모리 누수 박쥐', lambda: bat(('#a8f0c8', '#58b889', '#357a5a', '#1e4d38'), '#ff6b81', ears=True)),
-    ('mushroom-spaghetti', '스파게티 버섯', lambda: mushroom(('#ffe9a8', '#f2c14e', '#c08a2a', '#7d5512'), ('#ffffff', '#f7efe0', '#cdbfa3'), tall=True, spore='#ff9ccb')),
-    ('eye-deadlock', '데드락 눈알', lambda: eye(('#cfc3ff', '#8d7bd6', '#5f4fa8', '#3a2f70'), ('#fff1a8', '#ffd166', '#c98a1a'), slit=True)),
-    ('spike-error', '컴파일 에러 가시공', lambda: spike(('#ffb3b3', '#e8505f', '#a8303f', '#6e1826'), '#ffd166', '#ffd166', n=10)),
-    ('crab-square', '대괄호 게', lambda: crab(('#b8f2f5', '#4fc1c9', '#2f8a94', '#1a565e'), square=True)),
-    ('worm-for', 'for 지네', lambda: worm(('#d6f7a8', '#9be06f', '#62a83f', '#3a6e22'), '#ff6b81', spiky=True)),
+    ('slime', '오타 슬라임', lambda: flat(lambda: slime(), ('#d6f7e2', '#7fd9a3', '#4fae7c', '#2f7d58'))),
+    ('beetle', 'bug 딱정벌레', lambda: flat(lambda: beetle(), ('#d9d0ff', '#a08be8', '#6f5cc0', '#4a3d8a'))),
+    ('glitch', 'NaN 글리치', lambda: flat(lambda: glitch(), ('#c8f5f6', '#63d2d6', '#3a9aa8', '#226a78'))),
+    ('ghost', '404 유령', lambda: flat(lambda: ghost(), ('#ffffff', '#e6e3ff', '#a9a4dc', '#6f6aa8'))),
+    ('bat', '캐시 박쥐', lambda: flat(lambda: bat(), ('#9aa0e0', '#5a5f9e', '#3b3f73', '#24274d'))),
+    ('mushroom', '레거시 버섯', lambda: flat(lambda: mushroom(), ('#ff9aa8', '#e2586c', '#a83a52', '#6e2440'))),
+    ('eye', '감시 눈알', lambda: flat(lambda: eye(), ('#ffd3e2', '#f2a7c3', '#c9708f', '#8f4763'))),
+    ('spike', '린트 가시공', lambda: flat(lambda: spike(), ('#d5daf0', '#9aa3c7', '#676f96', '#3f4566'))),
+    ('crab', '중괄호 게', lambda: flat(lambda: crab(), ('#ffd0a0', '#f29c50', '#bf6a2c', '#7d4016'))),
+    ('worm', 'while 지렁이', lambda: flat(lambda: worm(), ('#ffc3d6', '#f58fb0', '#c4617f', '#8a3d58'))),
+    ('slime-ink', '잉크 슬라임', lambda: flat(lambda: slime(('#c9d2ff', '#5b6fd6', '#3a4aa0', '#232e6e'), '#151a44', drip=True), ('#c9d2ff', '#5b6fd6', '#3a4aa0', '#232e6e'))),
+    ('beetle-lady', '핫픽스 무당벌레', lambda: flat(lambda: beetle(('#ffb3b3', '#e8505f', '#b0303f', '#6e1826'), '#7fe0b0', horn=False, spots=True), ('#ffb3b3', '#e8505f', '#b0303f', '#6e1826'))),
+    ('glitch-null', '널 포인터 블록', lambda: flat(lambda: glitch(('#e3c8ff', '#b06ff0', '#7a44b8', '#4c2880'), '#7fe0b0', hollow=True), ('#e3c8ff', '#b06ff0', '#7a44b8', '#4c2880'))),
+    ('ghost-500', '500 원혼', lambda: flat(lambda: ghost(('#ffe1d6', '#ffb3a8', '#d9756b', '#96423c'), '#ff3b4e', angry=True), ('#ffe1d6', '#ffb3a8', '#d9756b', '#96423c'))),
+    ('bat-leak', '메모리 누수 박쥐', lambda: flat(lambda: bat(('#a8f0c8', '#58b889', '#357a5a', '#1e4d38'), '#ff6b81', ears=True), ('#a8f0c8', '#58b889', '#357a5a', '#1e4d38'))),
+    ('mushroom-spaghetti', '스파게티 버섯', lambda: flat(lambda: mushroom(('#ffe9a8', '#f2c14e', '#c08a2a', '#7d5512'), ('#ffffff', '#f7efe0', '#cdbfa3'), tall=True, spore='#ff9ccb'), ('#ffe9a8', '#f2c14e', '#c08a2a', '#7d5512'))),
+    ('eye-deadlock', '데드락 눈알', lambda: flat(lambda: eye(('#cfc3ff', '#8d7bd6', '#5f4fa8', '#3a2f70'), ('#fff1a8', '#ffd166', '#c98a1a'), slit=True), ('#cfc3ff', '#8d7bd6', '#5f4fa8', '#3a2f70'))),
+    ('spike-error', '컴파일 에러 가시공', lambda: flat(lambda: spike(('#ffb3b3', '#e8505f', '#a8303f', '#6e1826'), '#ffd166', '#ffd166', n=10), ('#ffb3b3', '#e8505f', '#a8303f', '#6e1826'))),
+    ('crab-square', '대괄호 게', lambda: flat(lambda: crab(('#b8f2f5', '#4fc1c9', '#2f8a94', '#1a565e'), square=True), ('#b8f2f5', '#4fc1c9', '#2f8a94', '#1a565e'))),
+    ('worm-for', 'for 지네', lambda: flat(lambda: worm(('#d6f7a8', '#9be06f', '#62a83f', '#3a6e22'), '#ff6b81', spiky=True), ('#d6f7a8', '#9be06f', '#62a83f', '#3a6e22'))),
 ]
 NORMAL = {key: make for key, _, make in KINDS}
 NAMES = [name for _, name, _ in KINDS]

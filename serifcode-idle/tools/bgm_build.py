@@ -50,6 +50,17 @@ bsym = []
 for i, m in enumerate(bass):
     bsym.append('.' if not m else '-' if i and bass[i - 1] == m and i % 4 else chr(65 + m - 24))
 out = dict(bpm=140, lead=''.join(sym), bass=''.join(bsym), drum=''.join(drum))
+# Lead transcribed note by note from the guide vocal (tools/bgm_lead.json: [start s, length s, MIDI, tie]) replaces the grid lead.
+# Stored flat as [start step x100, length steps x100, MIDI, tie, ...]; times keep the singer's own timing instead of the 16th grid.
+LP = os.path.join(ROOT, 'bgm_lead.json')
+if os.path.exists(LP):
+    ST_, T0 = 60 / 140 / 4, 0.01357142857142861 + BAR0 * 16 * (60 / 140 / 4); free = []
+    for t0, d0, m0, tie in json.load(open(LP)):
+        st = (t0 - T0) / ST_
+        if st < -0.3 or st >= len(sym): continue
+        if 28.6 < t0 < 34.9 and not tie: d0 *= 0.8          # rap verse: clipped syllables
+        free += [max(0, round(st * 100)), round(d0 / ST_ * 100), m0, tie]
+    out['lead'] = '.' * len(sym); out['free'] = free; sym = list(out['lead'])
 json.dump(out, open(os.path.join(ROOT, 'bgm.json'), 'w'))
 print('steps', len(sym), 'bars', len(sym) // 16, 'lead notes', sum(1 for c in sym if c not in '.-'), 'bass notes', sum(1 for c in bsym if c not in '.-'), 'drum hits', sum(1 for c in drum if c != '.'))
 

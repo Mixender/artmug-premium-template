@@ -165,6 +165,17 @@ SKILLS = dict(
         READY,
     ], [0.0, 0.1, 0.22, 0.29, 0.37, 0.44, 0.53, 0.62, 0.74, 0.84, 0.92, 1.0]),
 )
+def _grounded(key):
+    """Both feet stay planted: any pose drawn with a lifted foot gets a standing stance chosen from
+    its lean (lunge when leaning in, braced when leaning back), and the body never rises."""
+    if key['near_foot'][1] >= 15.5 and key['far_foot'][1] >= 15.5 and key['dy'] >= 0:
+        return key
+    lean = key['lean']
+    near, far = ((8, 16), (-9, 16)) if lean >= 4 else ((5, 16), (-4, 16)) if lean <= -2 else ((6, 16), (-5, 16))
+    return dict(key, near_foot=near, far_foot=far, dy=max(key['dy'], 2 if lean >= 4 else 0))
+
+
+SKILLS = {k: ([_grounded(p) for p in keys], times) for k, (keys, times) in SKILLS.items()}
 SKILL, SKILL_TIMES = SKILLS['skill']
 
 

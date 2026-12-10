@@ -63,7 +63,7 @@ def K(**kw):
 
 
 GONE = dict(tank='none')
-TUCK = dict(dy=-1, lag=1, lean=3, near_foot=(3, 9), far_foot=(-2, 10), near_arm=((3, 3), (5, 6)), far_arm=((2, 4), (4, 7)), tank='none')
+TUCK = dict(dy=3, lag=2, lean=5, hx=3, near_foot=(8, 16), far_foot=(-9, 16), near_arm=((5, 3), (9, 6)), far_arm=((-4, 1), (-7, 1)), tank='none')      # follow-through held low after the throw
 SKILLS = dict(
     # 탱크 폭탄 (0.7s): reach back, heave the tank overhead, hurl it off a hop, tuck through a backflip, land with arms out
     skill=([
@@ -106,6 +106,17 @@ SKILLS = dict(
         READY,
     ], [0.0, 0.1, 0.24, 0.3, 0.33, 0.36, 0.39, 0.43, 0.56, 0.66, 0.74, 0.82, 0.9, 1.0]),
 )
+def _grounded(key):
+    """Both feet stay planted: any pose drawn with a lifted foot gets a standing stance chosen from
+    its lean (lunge when leaning in, braced when leaning back), and the body never rises."""
+    if key['near_foot'][1] >= 15.5 and key['far_foot'][1] >= 15.5 and key['dy'] >= 0:
+        return key
+    lean = key['lean']
+    near, far = ((8, 16), (-9, 16)) if lean >= 4 else ((5, 16), (-4, 16)) if lean <= -2 else ((6, 16), (-5, 16))
+    return dict(key, near_foot=near, far_foot=far, dy=max(key['dy'], 2 if lean >= 4 else 0))
+
+
+SKILLS = {k: ([_grounded(p) for p in keys], times) for k, (keys, times) in SKILLS.items()}
 SKILL, SKILL_TIMES = SKILLS['skill']
 
 

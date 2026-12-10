@@ -5,7 +5,7 @@ Tracks, one symbol per sixteenth note at 140 BPM: lead (square), bass (triangle,
 arpeggio built from the bass root (quiet square), drums (kick / snare / hat).
 Usage: python3 bgm_build.py raw2.json [onsets.npy] preview.wav
 """
-import json, sys, os, collections
+import re, json, sys, os, collections
 import numpy as np
 ROOT = os.path.dirname(os.path.abspath(__file__))
 raw = json.load(open(sys.argv[1]))
@@ -42,6 +42,8 @@ for i, m in enumerate(lead):
     if not m: sym.append('.')
     elif i and lead[i - 1] == m and not (on[i] > 0.5): sym.append('-')
     else: sym.append(chr(65 + m - 52))
+# legato: a note rings through short rests (up to a quarter note) and two steps into longer ones
+sym = list(re.sub(r'(?<=[^.])\.+', lambda m: '-' * len(m.group()) if len(m.group()) <= 4 else '--' + '.' * (len(m.group()) - 2), ''.join(sym)))
 bsym = []
 for i, m in enumerate(bass):
     bsym.append('.' if not m else '-' if i and bass[i - 1] == m and i % 4 else chr(65 + m - 24))
@@ -64,20 +66,21 @@ if len(sys.argv) > 2:
         if c not in '.-':
             j = i + 1
             while j < n and sym[j] == '-': j += 1
-            add(i * ST, sq(hz(ord(c) - 65 + 52), (j - i) * ST * 0.95, 0.16, 0.5))
+            d = (j - i) * ST + 0.07; t = np.arange(int(d * sr)) / sr; f = hz(ord(c) - 65 + 52)
+            add(i * ST, 0.16 * np.where((t * f) % 1 < 0.5, 1.0, -1.0) * np.minimum(1, t / 0.008) * np.minimum(1, (d - t) / 0.07) * (1 - 0.25 * t / d))
         i += 1
     cur = 0
     for i, c in enumerate(bsym):
         if c not in '.-':
             j = i + 1
             while j < len(bsym) and bsym[j] == '-': j += 1
-            cur = ord(c) - 65 + 24; add(i * 2 * ST, tri(hz(cur), (j - i) * 2 * ST * 0.95, 0.3))
+            cur = ord(c) - 65 + 24; add(i * 2 * ST, tri(hz(cur), (j - i) * 2 * ST * 1.0, 0.3))
         elif c == '.': cur = 0
         if cur:
             tr = TRIAD.get(cur % 12, (0, 3, 7))
             for q in range(2):
                 st = i * 2 + q; m = cur + 36 + (tr + (12,))[st % 4]
-                add(st * ST, sq(hz(m), ST * 0.8, 0.035 if any(ch != '.' for ch in sym[st // 16 * 16:st // 16 * 16 + 16]) else 0.075))
+                add(st * ST, sq(hz(m), ST * 1.0, 0.035 if any(ch != '.' for ch in sym[st // 16 * 16:st // 16 * 16 + 16]) else 0.075))
     rng = np.random.default_rng(1)
     for i, c in enumerate(drum):
         if c == 'K': t = np.arange(int(0.12 * sr)) / sr; add(i * ST, 0.5 * np.sin(2 * np.pi * (50 * t + 100 * 0.04 * (1 - np.exp(-t / 0.04)))) * np.exp(-t * 22))

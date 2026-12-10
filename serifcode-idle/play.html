@@ -1489,8 +1489,11 @@
     const PAL_RAN = { a: '#e05872', b: '#fa7791', c: '#ab3744', d: '#f2b09c', e: '#f06782', f: '#74392a', g: '#f2e2a1', h: '#d64865', i: '#b88280', j: '#fddcc1', k: '#fc7f97', l: '#fc7b95', m: '#fad432', n: '#d8bdc5', o: '#fcf3f0', p: '#883d32', q: '#596d9f', r: '#bf890f' };
     const PAL_KIYO = { a: '#c63b3d', b: '#cf2927', c: '#9b6764', d: '#fdf3f0', e: '#ce4d66', f: '#8c292a', g: '#692e24', h: '#b73739', i: '#fadabc', j: '#d4b7bf', k: '#f89599', l: '#9c282e', m: '#804334', n: '#c93e40', o: '#a72d31', p: '#7b2925' };
     const spr = (rows, pal, x0, y0) => rows.forEach((row, r) => { for (let c = 0; c < row.length; c++) { const ch = row[c]; if (ch === '.') continue; ctx.fillStyle = pal[ch]; ctx.fillRect(x0 + c, y0 + r, 1, 1); } });
-    const drawRan = (cx, fy) => { A(0.28); E(cx, fy, 12, 3, '#000'); A(1); spr(SPR_RAN, PAL_RAN, cx - 17, fy - SPR_RAN.length + 1 - (Math.sin(t * 2) > 0.3 ? 1 : 0)); };
-    const drawKiyo = (cx, fy) => { A(0.28); E(cx, fy, 14, 3, '#000'); A(1); spr(SPR_KIYO, PAL_KIYO, cx - 19, fy - SPR_KIYO.length + 1 - (Math.sin(t * 2 + 1.5) > 0.3 ? 1 : 0)); };
+    const blink = (k) => (t * 0.7 + k) % 4 > 3.82;      // 눈 깜빡임: 눈 자리를 살색으로 덮고 감은 눈 선을 그음
+    const drawRan = (cx, fy) => { const x0 = cx - 17, y0 = fy - SPR_RAN.length + 1 - (Math.sin(t * 2) > 0.3 ? 1 : 0); A(0.28); E(cx, fy, 12, 3, '#000'); A(1); spr(SPR_RAN, PAL_RAN, x0, y0);
+      if (blink(0)) { R(x0 + 16, y0 + 23, 2, 4, PAL_RAN.j); R(x0 + 24, y0 + 23, 2, 3, PAL_RAN.j); R(x0 + 16, y0 + 25, 2, 1, PAL_RAN.p); R(x0 + 24, y0 + 25, 2, 1, PAL_RAN.p); } };
+    const drawKiyo = (cx, fy) => { const x0 = cx - 19, y0 = fy - SPR_KIYO.length + 1 - (Math.sin(t * 2 + 1.5) > 0.3 ? 1 : 0); A(0.28); E(cx, fy, 14, 3, '#000'); A(1); spr(SPR_KIYO, PAL_KIYO, x0, y0);
+      if (blink(1.7)) { R(x0 + 9, y0 + 24, 2, 3, PAL_KIYO.i); R(x0 + 16, y0 + 24, 2, 4, PAL_KIYO.i); R(x0 + 9, y0 + 26, 2, 1, PAL_KIYO.p); R(x0 + 16, y0 + 26, 2, 1, PAL_KIYO.p); } };
     const has = {}; TOWN.forEach((b) => { has[b.id] = townHas(b); });
     // 2.5D(아이소메트릭) 다락방. 방 좌표 (x: 오른쪽 벽 방향, y: 왼쪽 벽 방향, z: 위) → 화면 좌표
     const X = 150, Y = 90, HH = 58, OX = 135, OY = 72, pt = (x, y, z) => [OX + x - y, OY + (x + y) / 2 - z];

@@ -276,7 +276,7 @@
   function audioOn() {
     if (S.mute) return false;
     if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return false;
-      AC = new C(); master = AC.createGain(); master.gain.value = 0.22; master.connect(AC.destination);
+      AC = new C(); master = AC.createGain(); master.gain.value = 0.3; const comp = AC.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.12; master.connect(comp); comp.connect(AC.destination);   // 컴프레서: 강한 타격음이 겹쳐도 찢어지지 않게
       noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.8, AC.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     if (AC.state === 'suspended') AC.resume();
     return AC.state === 'running';
@@ -291,9 +291,12 @@
   const SFX = {
     swing: [0.07, () => noise(0.09, 0.35, 900, 3600, 0, 'bandpass')],
     shoot: [0.07, () => tone('square', 980, 420, 0.09, 0.28)],
-    hit:   [0.05, () => { noise(0.07, 0.5, 2400, 500); tone('square', 210, 90, 0.08, 0.4); }],
-    hitB:  [0.05, () => { noise(0.05, 0.3, 3000, 900); tone('triangle', 520, 260, 0.06, 0.35); }],
-    crit:  [0.05, () => { noise(0.1, 0.6, 3200, 500); tone('square', 260, 80, 0.12, 0.5); tone('square', 1320, 1760, 0.08, 0.25, 0.02); }],
+    // 타격음: 딱 하는 고음 어택 + 퍽 하는 저음 펀치 + 짧은 노이즈 파열음을 겹쳐 묵직하게
+    hit:   [0.05, () => { tone('square', 1800, 300, 0.025, 0.5); tone('sine', 190, 48, 0.13, 1.0); noise(0.09, 0.7, 3200, 400); tone('square', 230, 80, 0.09, 0.4); }],
+    hitB:  [0.05, () => { tone('square', 2400, 600, 0.02, 0.4); tone('sine', 260, 70, 0.1, 0.8); noise(0.07, 0.5, 4200, 900); tone('triangle', 560, 240, 0.07, 0.4); }],
+    crit:  [0.05, () => { tone('square', 2600, 300, 0.03, 0.6); tone('sine', 220, 38, 0.24, 1.2); noise(0.16, 0.9, 4200, 300); tone('sawtooth', 300, 60, 0.16, 0.55); tone('square', 1320, 1976, 0.1, 0.3, 0.03); noise(0.12, 0.35, 6000, 3000, 0.04, 'highpass'); }],
+    heavy: [0.05, () => { tone('square', 2000, 200, 0.03, 0.6); tone('sine', 150, 32, 0.32, 1.3); noise(0.22, 1.0, 2600, 160); tone('sawtooth', 180, 45, 0.2, 0.5); }],   // 스킬·강타
+    smash: [0.1,  () => { tone('sine', 130, 30, 0.4, 1.3); noise(0.3, 1.0, 1600, 90); tone('sawtooth', 220, 50, 0.22, 0.6); tone('square', 900, 120, 0.05, 0.5); }],     // 보스에게 맞을 때
     kill:  [0.06, () => { tone('square', 988, 988, 0.05, 0.25); tone('square', 1319, 1319, 0.12, 0.25, 0.05); }],
     hurt:  [0.1,  () => { tone('sawtooth', 190, 70, 0.16, 0.5); noise(0.1, 0.35, 900, 200); }],
     laser: [0.3,  () => { tone('square', 1568, 2093, 0.2, 0.22); tone('sawtooth', 1400, 160, 0.55, 0.4, 0.2); noise(0.5, 0.25, 5000, 600, 0.2); }],
@@ -321,7 +324,7 @@
     shake = Math.max(shake, soft ? 0.04 : mult > 1 ? 0.22 : 0.1); m.kb = Math.max(m.kb || 0, soft ? 3 : m.boss ? 4 : 9);      // 타격 순간: 화면 흔들림과 몬스터 밀림
     const isCrit = Math.random() < crit();
     const d = atk() * mult * (isCrit ? cdmg() : 1);
-    m.hp -= d; m.flash = 0.12; sfx(isCrit ? 'crit' : soft ? 'hitB' : 'hit');
+    m.hp -= d; m.flash = 0.12; sfx(isCrit ? 'crit' : mult > 1 ? 'heavy' : soft ? 'hitB' : 'hit');
     floats.push({ x: m.x + (Math.random() - .5) * .04, oy: size(m) + 22, t: 0, text: fmt(Math.max(1, d)), crit: isCrit });
     if (m.hp <= 0) kill(m);
   }
@@ -333,7 +336,7 @@
     if (m.boss) { boss = null; effects = effects.filter((e) => e.kind !== 'bskill'); pending = pending.filter((p) => !p.bossHit); S.stage++; S.wave = 0; waveLive = false; hp = maxHp(); toast('스테이지 ' + S.stage + ' 진입'); save(); }
   }
   function hurtParty(d, shk) {
-    sfx('hurt'); hp -= d; heroFlash = 0.18; hurtT = HURT; atkAnim = 0; kAnim = 0; shake = Math.max(shake, shk);
+    sfx(shk >= 0.2 ? 'smash' : 'hurt'); hp -= d; heroFlash = 0.18; hurtT = HURT; atkAnim = 0; kAnim = 0; shake = Math.max(shake, shk);
     floats.push({ x: HERO_X, oy: 100, t: 0, text: '-' + fmt(Math.max(1, d)), hurt: true });
     if (hp <= 0) fail('쓰러졌습니다! 스테이지 ' + S.stage + ' 처음부터 다시');
   }

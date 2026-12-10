@@ -897,7 +897,7 @@
     z.up = 0; z.dust = 0; z.rot = 0; z.sx = 1;      // 점프하지 않음 (착지 먼지도 없음).      // 스프라이트를 기울이거나 돌리거나 좌우로 뒤집지 않습니다 (자세는 전용 12프레임 그림으로만 표현)
     return z;
   }
-  function storm(e, gy) {          // 깃날 폭풍: ① 거대한 빛의 날개 ② 하늘까지 솟는 깃날 회오리 ③ 잔베기 난무 + 초승달 교차 베기 ④ 화면을 가르는 대형 X 참격과 깃털 폭발
+  function storm(e, gy) {          // 깃날 폭풍: ② 하늘까지 솟는 깃날 회오리 ③ 잔베기 난무 + 초승달 교차 베기 ④ 화면을 가르는 대형 X 참격과 깃털 폭발
     const P = 2, q = (v) => Math.round(v / P) * P, t = e.t, hx = W * HERO_X, x0 = W * e.x0, x1 = Math.min(W + 10, W * e.x1), cx = q((x0 + x1) / 2), cy = q(gy - 40), rx = Math.max(54, (x1 - x0) / 2 + 20), FIN = 1.0;
     const rnd = (n) => { const v = Math.sin(n * 71.3) * 43758.5453; return v - Math.floor(v); };
     const fade = t > 1.45 ? Math.max(0, 1 - (t - 1.45) / 0.25) : 1;
@@ -908,9 +908,6 @@
     ctx.save();
     // 어둑해진 전장에 분홍빛이 번짐
     const tin = Math.min(1, t / 0.2) * fade; ctx.globalAlpha = 0.45 * tin; ctx.fillStyle = '#1a0618'; ctx.fillRect(-40, -40, W + 80, gy + 40); ctx.globalAlpha = 0.2 * tin; ctx.fillStyle = '#ff8fb8'; ctx.fillRect(-40, -40, W + 80, gy + 40);
-    // ① 란의 등 뒤로 거대한 빛의 날개 (좌우 9장씩, 끝까지 남아 펄럭임)
-    { const wz = heroPose('a'), k = Math.min(1, t / 0.22), flap = 1 + Math.sin(t * 9) * 0.08, a = fade * (t < 0.4 ? 1 : 0.5);
-      for (let sd = -1; sd <= 1; sd += 2) for (let i = 0; i < 9; i++) { const ang = -Math.PI / 2 + sd * (0.25 + i * 0.12) * k * flap; blade(hx - 6 + sd * 8 + wz.dx, gy - 58 - wz.up, ang, (44 + i * 9 - (i > 5 ? (i - 5) * 10 : 0)) * k, a * 0.9, 8); } }
     // ② 하늘까지 솟는 회오리: 빛기둥 + 나선으로 감아 오르는 깃날 + 바닥을 도는 깃날 22장
     if (t > 0.15 && t < 1.3) { const k = Math.min(1, (t - 0.15) / 0.25), sq = 1 - 0.35 * Math.min(1, Math.max(0, (t - 0.4) / 0.6)), out = t > 1.15 ? 1 - (t - 1.15) / 0.15 : 1;
       ctx.globalAlpha = 0.22 * k * out; ctx.fillStyle = '#ffd0e2'; ctx.fillRect(cx - q(rx * 0.7 * sq), -40, q(rx * 0.7 * sq) * 2, gy + 40); ctx.globalAlpha = 0.18 * k * out; ctx.fillStyle = '#fff'; ctx.fillRect(cx - q(rx * 0.35 * sq), -40, q(rx * 0.35 * sq) * 2, gy + 40);

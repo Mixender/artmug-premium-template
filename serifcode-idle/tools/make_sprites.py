@@ -44,9 +44,10 @@ def main():
     effects = ', '.join('%s: %s' % (k, export('fx-' + k, make(), 6)) for k, make in fx.SHEETS.items())
     mons = ', '.join(export('monster-' + k, make(), 8) for k, make in monsters.NORMAL.items())
     boss = ', '.join(export('boss-' + key, make(), 6) for key, _, make in monsters.BOSSES)
+    mega = export('boss-mega-' + monsters.MEGA[0], monsters.MEGA[2](), 5)
     html_path = os.path.join(ROOT, 'index.html')
     html = open(html_path, encoding='utf-8').read()
-    block = "/*SPRITES*/ const RUN_SHEETS = { %s }, ATK_SHEETS = { %s }, HERO_SHEETS = { %s }, FX_SHEETS = { %s }, MON_SHEETS = [%s], MON_NAMES = %s, BOSS_SHEETS = [%s], BOSS_NAMES = %s; /*END*/" % (run, atk, extra, effects, mons, json.dumps(monsters.NAMES, ensure_ascii=False), boss, json.dumps([n for _, n, _ in monsters.BOSSES], ensure_ascii=False))
+    block = "/*SPRITES*/ const RUN_SHEETS = { %s }, ATK_SHEETS = { %s }, HERO_SHEETS = { %s }, FX_SHEETS = { %s }, MON_SHEETS = [%s], MON_NAMES = %s, BOSS_SHEETS = [%s], BOSS_NAMES = %s, MEGA_SHEET = %s, MEGA_NAME = %s; /*END*/" % (run, atk, extra, effects, mons, json.dumps(monsters.NAMES, ensure_ascii=False), boss, json.dumps([n for _, n, _ in monsters.BOSSES], ensure_ascii=False), mega, json.dumps(monsters.MEGA[1], ensure_ascii=False))
     assert '/*SPRITES*/' in html
     html = re.sub(r'/\*SPRITES\*/.*?/\*END\*/', lambda m: block, html, flags=re.S)
     open(html_path, 'w', encoding='utf-8').write(html)

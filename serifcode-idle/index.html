@@ -885,7 +885,7 @@
         else { const k = seg(0.7, tot), hop = Math.abs(Math.sin((el - 0.7) / 0.12 * Math.PI)); z.dx = -18 * (1 - k); z.up = 9 * hop * (1 - k * 0.3); z.sy = 1 + 0.08 * hop; z.rot = 0.12 * Math.sin((el - 0.7) / 0.24 * Math.PI); }
         break; }
     }
-    z.rot = 0;      // 스프라이트를 기울이거나 돌리지 않습니다 (자세는 전용 12프레임 그림으로만 표현)
+    z.rot = 0; z.sx = 1;      // 스프라이트를 기울이거나 돌리거나 좌우로 뒤집지 않습니다 (자세는 전용 12프레임 그림으로만 표현)
     return z;
   }
   function storm(e, gy) {          // 깃날 폭풍: ① 거대한 빛의 날개 ② 하늘까지 솟는 깃날 회오리 ③ 잔베기 난무 + 초승달 교차 베기 ④ 화면을 가르는 대형 X 참격과 깃털 폭발

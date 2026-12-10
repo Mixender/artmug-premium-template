@@ -117,20 +117,60 @@ def keyed(keys, times, t):
     return dict(keys[-1])
 
 
-# Skill cast (헤일로 레이저): gather low, then thrust one hand up and forward, clear of her head so
-# the arm reads against the sky, and hold while her halo leaves to fire from above.
-SKILL = [
-    READY,
-    dict(dy=2, lag=0, lean=1, hx=0, th=0.5, wf=2, near_foot=(6, 16), far_foot=(-5, 16), near_arm=((1, 4), (3, 7)), far_arm=((0, 4), (2, 6))),
-    dict(dy=-1, lag=1, lean=0, hx=0, th=2.0, wf=-2, near_foot=(5, 16), far_foot=(-4, 16), near_arm=((6, -3), (10, -16)), far_arm=((-2, 3), (-4, 5)), no_halo=True, arm_back=True),
-    dict(dy=-1, lag=0, lean=0, hx=0, th=3.0, wf=-1, near_foot=(5, 16), far_foot=(-4, 16), near_arm=((6, -4), (11, -17)), far_arm=((-2, 3), (-4, 5)), no_halo=True, arm_back=True),
-    READY,
-]
-SKILL_TIMES = [0.0, 0.15, 0.3, 0.8, 1.0]
+# Skill casts, one 12-frame sheet per skill. The game moves the whole sprite (jump height, dashes,
+# spins); these sheets draw what her limbs do meanwhile. Key times are fractions of the cast.
+def K(**kw):
+    return dict(READY, **kw)
 
 
-def render_skill(i):
-    return draw(keyed(SKILL, SKILL_TIMES, i / ATK_N))
+UP = dict(no_halo=True, arm_back=True)
+SKILLS = dict(
+    # 헤일로 레이저 (0.75s): crouch, leap with knees tucked and a hand thrown to the sky, dive fist-first, land low
+    skill=([
+        READY,
+        K(dy=4, lean=3, th=0.5, wf=2, near_foot=(7, 16), far_foot=(-6, 16), near_arm=((-3, 4), (-6, 7)), far_arm=((-2, 4), (-4, 6))),
+        K(dy=-2, lag=2, lean=-1, th=1.6, wf=-2, near_foot=(4, 9), far_foot=(-5, 11), near_arm=((4, -4), (7, -13)), far_arm=((-3, -2), (-6, -6)), **UP),
+        K(dy=-2, lag=0, lean=0, th=2.6, wf=2, near_foot=(3, 10), far_foot=(-4, 12), near_arm=((6, -4), (10, -16)), far_arm=((-3, 1), (-6, 0)), **UP),
+        K(dy=0, lag=-2, lean=6, th=3.2, wf=-2, near_foot=(-2, 11), far_foot=(-9, 9), near_arm=((6, 2), (11, 7)), far_arm=((-4, -1), (-8, -4)), no_halo=True),
+        K(dy=5, lag=2, lean=5, th=3.8, wf=2, near_foot=(8, 16), far_foot=(-9, 16), near_arm=((5, 5), (8, 9)), far_arm=((-4, 1), (-8, -1))),
+        READY,
+    ], [0.0, 0.11, 0.3, 0.62, 0.78, 0.88, 1.0]),
+    # 천벌의 뇌정 (1.3s): float up with arms spread, then chop a hand down for each of three bolts
+    skill_rain=([
+        READY,
+        K(dy=4, lean=2, th=0.4, wf=2, near_arm=((-2, 4), (-5, 7)), far_arm=((-1, 4), (-3, 6))),
+        K(dy=-2, lag=2, lean=-2, th=1.2, wf=-2, near_foot=(2, 14), far_foot=(-3, 13), near_arm=((0, -5), (-2, -13)), far_arm=((4, -2), (8, -6)), **UP),
+        K(dy=0, lag=-1, lean=4, th=1.8, wf=2, near_foot=(1, 14), far_foot=(-5, 12), near_arm=((6, 1), (11, 4)), far_arm=((-3, -1), (-7, -3)), no_halo=True),
+        K(dy=-2, lag=1, lean=-2, th=2.4, wf=-2, near_foot=(2, 14), far_foot=(-3, 13), near_arm=((0, -5), (-2, -13)), far_arm=((4, -2), (8, -6)), **UP),
+        K(dy=0, lag=-1, lean=4, th=3.0, wf=2, near_foot=(1, 14), far_foot=(-5, 12), near_arm=((6, 1), (11, 4)), far_arm=((-3, -1), (-7, -3)), no_halo=True),
+        K(dy=-3, lag=1, lean=-3, th=3.6, wf=-2, near_foot=(3, 13), far_foot=(-2, 14), near_arm=((1, -5), (0, -14)), far_arm=((3, -4), (5, -11)), **UP),
+        K(dy=1, lag=-2, lean=6, th=4.2, wf=2, near_foot=(-1, 13), far_foot=(-7, 11), near_arm=((6, 2), (11, 7)), far_arm=((5, 3), (9, 8)), no_halo=True),
+        K(dy=-1, lag=0, lean=0, th=4.8, wf=0, near_foot=(2, 14), far_foot=(-3, 13), near_arm=((2, 3), (5, 4)), far_arm=((-2, 3), (-4, 4)), no_halo=True),
+        K(dy=4, lag=2, lean=3, th=5.4, wf=2, near_foot=(7, 16), far_foot=(-7, 16), near_arm=((3, 4), (6, 6)), far_arm=((-3, 3), (-6, 3))),
+        READY,
+    ], [0.0, 0.1, 0.22, 0.29, 0.4, 0.52, 0.64, 0.75, 0.86, 0.96, 1.0]),
+    # 깃날 폭풍 (1.3s): three spinning cuts (level, downward, rising), a tucked leap, then a two-handed dive
+    skill_storm=([
+        READY,
+        K(dy=2, lean=-3, hx=-1, th=0.3, wf=-2, near_arm=((-4, 1), (-7, -1)), far_arm=((3, 2), (6, 1))),
+        K(dy=1, lag=-1, lean=6, hx=3, th=1.0, wf=2, near_foot=(8, 15), far_foot=(-10, 14), near_arm=((6, -1), (12, -2)), far_arm=((-4, 1), (-8, 2)), no_halo=True),
+        K(dy=0, lean=-2, hx=0, th=1.7, wf=-2, near_foot=(4, 14), far_foot=(-4, 15), near_arm=((2, -4), (-3, -9)), far_arm=((3, 1), (6, -1)), **UP),
+        K(dy=2, lag=1, lean=6, hx=3, th=2.4, wf=2, near_foot=(8, 15), far_foot=(-10, 13), near_arm=((5, 4), (9, 9)), far_arm=((-4, -1), (-8, -3)), no_halo=True),
+        K(dy=3, lean=1, hx=0, th=3.0, wf=2, near_foot=(6, 16), far_foot=(-5, 16), near_arm=((-2, 5), (-5, 8)), far_arm=((2, 3), (4, 2)), no_halo=True),
+        K(dy=-2, lag=2, lean=1, hx=3, th=3.6, wf=-2, near_foot=(4, 11), far_foot=(-4, 12), near_arm=((4, -4), (7, -12)), far_arm=((-3, 2), (-6, 5)), **UP),
+        K(dy=4, lean=2, hx=0, th=4.2, wf=2, near_foot=(6, 16), far_foot=(-6, 16), near_arm=((-2, 4), (-4, 7)), far_arm=((-1, 4), (-3, 7)), no_halo=True),
+        K(dy=-3, lag=2, lean=-1, th=4.8, wf=-2, near_foot=(3, 9), far_foot=(-4, 10), near_arm=((1, -5), (2, -14)), far_arm=((3, -4), (5, -12)), **UP),
+        K(dy=0, lag=-2, lean=7, th=5.4, wf=-2, near_foot=(-3, 10), far_foot=(-9, 8), near_arm=((6, 2), (11, 7)), far_arm=((5, 3), (9, 9)), no_halo=True),
+        K(dy=5, lag=2, lean=5, th=6.0, wf=2, near_foot=(8, 16), far_foot=(-10, 16), near_arm=((5, 5), (9, 9)), far_arm=((4, 5), (7, 9))),
+        READY,
+    ], [0.0, 0.1, 0.22, 0.29, 0.37, 0.44, 0.53, 0.62, 0.74, 0.84, 0.92, 1.0]),
+)
+SKILL, SKILL_TIMES = SKILLS['skill']
+
+
+def render_skill(i, kind='skill'):
+    keys, times = SKILLS[kind]
+    return draw(keyed(keys, times, i / ATK_N))
 
 
 # Taking a hit: knocked back onto the rear foot, arms thrown up, eyes squeezed shut.

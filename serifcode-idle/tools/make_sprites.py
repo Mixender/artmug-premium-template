@@ -40,7 +40,7 @@ def main():
     atk = ', '.join('%s: [%s]' % (k, ', '.join(export('%s-attack-%s' % (name, kind), [rig.render_attack(kind, i) for i in range(rig.ATK_N)], 8) for kind in rig.ATTACKS))
                     for k, (name, rig) in HEROES.items())
     # per-hero extras: skill cast (12 frames), hurt (6) and collapse (12)
-    extra = ', '.join('%s: { skill: %s, hurt: %s, down: %s }' % (k, export(name + '-skill', [rig.render_skill(i) for i in range(rig.ATK_N)], 8),
+    extra = ', '.join('%s: { %s, hurt: %s, down: %s }' % (k, ', '.join('%s: %s' % (kind, export(name + '-' + kind.replace('_', '-'), [rig.render_skill(i, kind) for i in range(rig.ATK_N)], 8)) for kind in rig.SKILLS),
                       export(name + '-hurt', rig.render_hurt(), 8), export(name + '-down', rig.render_down(), 8)) for k, (name, rig) in HEROES.items())
     effects = ', '.join('%s: %s' % (k, export('fx-' + k, make(), 6)) for k, make in fx.SHEETS.items())
     mons = ', '.join(export('monster-' + k, make(), 8) for k, make in monsters.NORMAL.items())

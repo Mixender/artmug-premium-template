@@ -55,21 +55,63 @@ P = dict(
 )
 
 
-# Skill cast (탱크 폭탄): reach back for the tank, heave it overhead, hurl it and follow through.
-# `tank` says where the tank is drawn: on her back, in her hand, or gone once thrown.
-SKILL = [
-    READY,
-    dict(dy=1, lag=0, lean=-1, hx=0, th=0.3, wf=0, near_foot=(6, 16), far_foot=(-5, 16), near_arm=((-4, 1), (-8, 2)), far_arm=((2, 3), (4, 2))),
-    dict(dy=0, lag=0, lean=-3, hx=-2, th=1.0, wf=0, near_foot=(5, 16), far_foot=(-3, 16), near_arm=((-3, -4), (-6, -10)), far_arm=((3, 1), (6, -1)), tank='hand'),
-    dict(dy=1, lag=-1, lean=5, hx=3, th=2.2, wf=0, near_foot=(8, 16), far_foot=(-8, 16), near_arm=((6, -2), (11, -4)), far_arm=((-3, 2), (-6, 4)), tank='none'),
-    dict(dy=2, lag=2, lean=5, hx=3, th=3.2, wf=0, near_foot=(8, 16), far_foot=(-9, 16), near_arm=((5, 3), (9, 6)), far_arm=((-4, 1), (-7, 1)), tank='none'),
-    dict(READY, tank='none'),
-]
-SKILL_TIMES = [0.0, 0.2, 0.42, 0.52, 0.8, 1.0]
+# Skill casts, one 12-frame sheet per skill. The game moves the whole sprite (hops, backflips,
+# recoil slides); these sheets draw what her limbs do meanwhile. `tank` says where the tank is
+# drawn: on her back, in her hand, or gone once thrown. Key times are fractions of the cast.
+def K(**kw):
+    return dict(READY, **kw)
 
 
-def render_skill(i):
-    return draw(keyed(SKILL, SKILL_TIMES, i / ATK_N))
+GONE = dict(tank='none')
+TUCK = dict(dy=-1, lag=1, lean=3, near_foot=(3, 9), far_foot=(-2, 10), near_arm=((3, 3), (5, 6)), far_arm=((2, 4), (4, 7)), tank='none')
+SKILLS = dict(
+    # 탱크 폭탄 (0.7s): reach back, heave the tank overhead, hurl it off a hop, tuck through a backflip, land with arms out
+    skill=([
+        READY,
+        K(dy=1, lean=-1, th=0.3, near_foot=(6, 16), far_foot=(-5, 16), near_arm=((-4, 1), (-8, 2)), far_arm=((2, 3), (4, 2))),
+        K(dy=2, lean=-4, hx=-2, th=1.0, near_foot=(5, 16), far_foot=(-3, 16), near_arm=((-3, -4), (-6, -10)), far_arm=((3, 1), (6, -1)), tank='hand'),
+        K(dy=0, lag=-1, lean=6, hx=3, th=2.2, near_foot=(7, 13), far_foot=(-8, 12), near_arm=((6, -2), (11, -4)), far_arm=((-3, 2), (-6, 4)), **GONE),
+        K(th=3.0, **TUCK),
+        K(th=4.4, **TUCK),
+        K(dy=4, lag=2, lean=1, th=5.2, near_foot=(7, 16), far_foot=(-7, 16), near_arm=((5, 0), (9, -2)), far_arm=((-4, 0), (-8, -2)), **GONE),
+        K(**GONE),
+    ], [0.0, 0.12, 0.29, 0.48, 0.6, 0.84, 0.92, 1.0]),
+    # 초신성 (0.95s): hoist the tank overhead in both hands, slam it forward off a jump, backflip twice, land braced behind crossed arms
+    skill_nova=([
+        READY,
+        K(dy=1, lean=-2, th=0.4, near_arm=((-1, -5), (-2, -12)), far_arm=((1, -5), (2, -11)), tank='hand'),
+        K(dy=3, lean=-5, hx=-2, th=1.0, near_foot=(6, 16), far_foot=(-4, 16), near_arm=((-3, -4), (-6, -11)), far_arm=((-1, -5), (-3, -11)), tank='hand'),
+        K(dy=-1, lag=-2, lean=7, hx=3, th=2.0, near_foot=(5, 12), far_foot=(-7, 11), near_arm=((6, 0), (11, 3)), far_arm=((5, 1), (10, 4)), **GONE),
+        K(th=3.0, **TUCK),
+        K(th=5.0, **TUCK),
+        K(dy=3, lag=2, lean=-3, hx=-2, th=5.6, near_foot=(7, 16), far_foot=(-7, 16), near_arm=((4, -2), (6, -7)), far_arm=((5, -1), (7, -5)), **GONE),
+        K(dy=3, lag=0, lean=-4, hx=-3, th=6.2, near_foot=(7, 16), far_foot=(-7, 16), near_arm=((4, -3), (7, -7)), far_arm=((5, -2), (8, -5)), **GONE),
+        K(**GONE),
+    ], [0.0, 0.1, 0.21, 0.36, 0.48, 0.74, 0.82, 0.95, 1.0]),
+    # 유성우 (1.2s): crouch, jump aiming at the sky and fire three times with recoil, land, then cheer with a fist pump on each hop
+    skill_meteor=([
+        READY,
+        K(dy=4, lean=2, th=0.4, near_arm=((1, 4), (4, 6)), far_arm=((0, 4), (3, 6))),
+        K(dy=-1, lag=2, lean=-4, th=1.0, near_foot=(4, 10), far_foot=(-4, 12), near_arm=((4, -5), (9, -12)), far_arm=((3, -3), (7, -8))),
+        K(dy=0, lag=0, lean=-6, th=1.4, near_foot=(5, 10), far_foot=(-3, 12), near_arm=((2, -5), (5, -10)), far_arm=((1, -3), (4, -7))),
+        K(dy=-1, lag=1, lean=-4, th=1.8, near_foot=(4, 10), far_foot=(-4, 12), near_arm=((4, -5), (9, -12)), far_arm=((3, -3), (7, -8))),
+        K(dy=0, lag=0, lean=-6, th=2.2, near_foot=(5, 10), far_foot=(-3, 12), near_arm=((2, -5), (5, -10)), far_arm=((1, -3), (4, -7))),
+        K(dy=-1, lag=1, lean=-4, th=2.6, near_foot=(4, 10), far_foot=(-4, 12), near_arm=((4, -5), (9, -12)), far_arm=((3, -3), (7, -8))),
+        K(dy=0, lag=0, lean=-7, th=3.0, near_foot=(6, 11), far_foot=(-2, 13), near_arm=((1, -5), (4, -9)), far_arm=((0, -3), (3, -6))),
+        K(dy=4, lag=2, lean=2, th=3.6, near_foot=(7, 16), far_foot=(-7, 16), near_arm=((4, 3), (7, 5)), far_arm=((-3, 3), (-6, 4))),
+        K(dy=-1, lag=1, lean=0, th=4.2, near_foot=(4, 13), far_foot=(-3, 13), near_arm=((3, -4), (5, -12)), far_arm=((-3, 2), (-5, 4))),
+        K(dy=2, lag=-1, lean=1, th=4.8, near_arm=((3, -1), (6, -5)), far_arm=((-2, 3), (-4, 5))),
+        K(dy=-1, lag=1, lean=0, th=5.4, near_foot=(4, 13), far_foot=(-3, 13), near_arm=((3, -4), (5, -12)), far_arm=((3, -3), (6, -9))),
+        K(dy=2, lag=-1, lean=1, th=6.0, near_arm=((3, -1), (6, -5)), far_arm=((-2, 3), (-4, 5))),
+        READY,
+    ], [0.0, 0.1, 0.24, 0.3, 0.33, 0.36, 0.39, 0.43, 0.56, 0.66, 0.74, 0.82, 0.9, 1.0]),
+)
+SKILL, SKILL_TIMES = SKILLS['skill']
+
+
+def render_skill(i, kind='skill'):
+    keys, times = SKILLS[kind]
+    return draw(keyed(keys, times, i / ATK_N))
 
 
 def render_hurt():

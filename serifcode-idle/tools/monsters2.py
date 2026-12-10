@@ -32,8 +32,12 @@ def ramp(c):
 
 
 class Pad:
-    def __init__(self):
-        self.buf = {}
+    def __init__(self, size=S):
+        self.buf = {}; self.fx = {}; self.size = size
+
+    def spark(self, x, y, c):
+        """A loose pixel (particle, glow, guide line) that gets no outline."""
+        self.fx[(int(round(x)), int(round(y)))] = c
 
     def put(self, pix, c):
         for p in pix:
@@ -62,6 +66,7 @@ class Pad:
             self.put(stroke((x - 1, y - 2 + (0 if brow > 0 else 1)), (x + w, y - 2 + (1 if brow > 0 else 0)), 0.5), LN)
 
     def img(self, line):
+        S = self.size
         img = Image.new('RGBA', (S, S), (0, 0, 0, 0))
         rgb = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
         solid = {p for p in self.buf if 0 <= p[0] < S and 0 <= p[1] < S}
@@ -73,6 +78,9 @@ class Pad:
                 q = (x + dx, y + dy)
                 if 0 <= q[0] < S and 0 <= q[1] < S and q not in solid:
                     img.putpixel(q, rgb(line))
+        for q, c in self.fx.items():
+            if 0 <= q[0] < S and 0 <= q[1] < S and q not in solid:
+                img.putpixel(q, rgb(c))
         return img
 
 

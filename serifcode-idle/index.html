@@ -202,7 +202,9 @@
     kiyoMult: 0.6,                                                   // 키요의 원거리 한 발 = 공격력의 60%
     monDmg: (st) => 5 * Math.pow(1.15, st - 1), bossDmg: 2.5, monAtk: 1.4, bossAtk: 1.6,   // 몬스터가 때리는 피해와 간격(초)
     monHp: (st) => 10 * Math.pow(1.2, st - 1),
-    monGold: (st) => 5 * Math.pow(1.2, st - 1),
+    // 치즈: 1~10스테이지는 완만하게(스테이지당 1.1배), 11스테이지에서 3배로 뛰고 이후 스테이지당 1.2배
+    goldEarly: 1.1, goldJump: 3, goldLate: 1.2,
+    monGold: (st) => st <= 10 ? 5 * Math.pow(CONFIG.goldEarly, st - 1) : 5 * Math.pow(CONFIG.goldEarly, 9) * CONFIG.goldJump * Math.pow(CONFIG.goldLate, st - 11),
     skill: { cooldown: 8, mult: 6 },          // 란: 헤일로 레이저
     skillB: { cooldown: 10, mult: 5 },        // 키요: 물탱크를 던져 폭발
     stats: [

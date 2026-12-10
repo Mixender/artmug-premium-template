@@ -42,8 +42,18 @@ for i, m in enumerate(lead):
     if not m: sym.append('.')
     elif i and lead[i - 1] == m and not (on[i] > 0.5): sym.append('-')
     else: sym.append(chr(65 + m - 52))
-# legato: a note rings through short rests (up to a quarter note) and two steps into longer ones
-sym = list(re.sub(r'(?<=[^.])\.+', lambda m: '-' * len(m.group()) if len(m.group()) <= 4 else '--' + '.' * (len(m.group()) - 2), ''.join(sym)))
+# no silence at all: a note rings until the next one; in long vocal rests (over a bar) the lead sustains the bass root instead
+txt = ''.join(sym); sym = list(txt)
+for m in re.finditer(r'\.+', txt):
+    a0, b0 = m.span(); prev = None
+    if b0 - a0 <= 16 and a0 > 0:
+        for q in range(a0, b0): sym[q] = '-'
+        continue
+    for q in range(a0, b0):
+        r = bass[q // 2] if q // 2 < len(bass) else 0
+        note = (r % 12 + 60 if r % 12 + 60 <= 68 else r % 12 + 48) if r else prev
+        if note is None: note = 61
+        sym[q] = '-' if note == prev or (prev is None and a0 > 0 and False) else chr(65 + note - 52); prev = note
 bsym = []
 for i, m in enumerate(bass):
     bsym.append('.' if not m else '-' if i and bass[i - 1] == m and i % 4 else chr(65 + m - 24))

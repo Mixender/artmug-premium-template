@@ -117,13 +117,13 @@ def keyed(keys, times, t):
     return dict(keys[-1])
 
 
-# Skill cast (헤일로 레이저): gather low, then throw one hand to the sky and hold while her halo
-# leaves her head to fire from above.
+# Skill cast (헤일로 레이저): gather low, then thrust one hand up and forward, clear of her head so
+# the arm reads against the sky, and hold while her halo leaves to fire from above.
 SKILL = [
     READY,
     dict(dy=2, lag=0, lean=1, hx=0, th=0.5, wf=2, near_foot=(6, 16), far_foot=(-5, 16), near_arm=((1, 4), (3, 7)), far_arm=((0, 4), (2, 6))),
-    dict(dy=-1, lag=1, lean=0, hx=0, th=2.0, wf=-2, near_foot=(5, 16), far_foot=(-4, 16), near_arm=((1, -4), (1, -10)), far_arm=((-2, 3), (-4, 5)), no_halo=True),
-    dict(dy=-1, lag=0, lean=0, hx=0, th=3.0, wf=-1, near_foot=(5, 16), far_foot=(-4, 16), near_arm=((1, -4), (2, -10)), far_arm=((-2, 3), (-4, 5)), no_halo=True),
+    dict(dy=-1, lag=1, lean=0, hx=0, th=2.0, wf=-2, near_foot=(5, 16), far_foot=(-4, 16), near_arm=((6, -3), (10, -16)), far_arm=((-2, 3), (-4, 5)), no_halo=True, arm_back=True),
+    dict(dy=-1, lag=0, lean=0, hx=0, th=3.0, wf=-1, near_foot=(5, 16), far_foot=(-4, 16), near_arm=((6, -4), (11, -17)), far_arm=((-2, 3), (-4, 5)), no_halo=True, arm_back=True),
     READY,
 ]
 SKILL_TIMES = [0.0, 0.15, 0.3, 0.8, 1.0]
@@ -267,6 +267,9 @@ def draw(pose):
 
     leg(pose['near_foot'], hip, False)
 
+    if pose.get('arm_back'):                    # raised arm passes behind the head so the face stays clear
+        arm(pose['near_arm'], (tx - 2, 21 + dy), False)
+
     # head in profile
     back_loop = ring(hc[0] - 9, hc[1] - 1 + (lag - dy), 4.2, 4.6, 1.7)
     part(back_loop, 'hair')
@@ -291,7 +294,8 @@ def draw(pose):
     part(rect(hc[0] - 2, hc[1] - 4, hc[0] - 1, hc[1] - 4), 'clip')
     px(hc[0], hc[1] - 7, 'hair'); px(hc[0] + 1, hc[1] - 8, 'hair')                     # ahoge
 
-    arm(pose['near_arm'], (tx - 2, 21 + dy), False)
+    if not pose.get('arm_back'):
+        arm(pose['near_arm'], (tx - 2, 21 + dy), False)
 
     if not pose.get('no_halo'):                 # the halo is away overhead while she casts
         # halo with spikes, trailing the head by a frame

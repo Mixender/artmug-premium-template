@@ -1,4 +1,4 @@
-"""Turns the per-step transcription (raw2.json, made by the analysis scripts from the original song)
+"""Turns the per-step transcription (raw3.json: the analysis scripts separate the original song into vocal, bass and drum stems and read each one)
 into the chiptune note data the game plays: tools/bgm.json. Also renders a preview WAV.
 
 Tracks, one symbol per sixteenth note at 140 BPM: lead (square), bass (triangle, per eighth),
@@ -21,8 +21,8 @@ def snap(m):
 lead = [snap(x) for x in raw['lead']]
 for i in range(1, len(lead) - 1):                    # close one-step holes, drop one-step blips
     if not lead[i] and lead[i - 1] and lead[i - 1] == lead[i + 1]: lead[i] = lead[i - 1]
-for i in range(1, len(lead) - 1):
-    if lead[i] and lead[i - 1] != lead[i] and lead[i + 1] != lead[i]: lead[i] = lead[i - 1] if lead[i - 1] == lead[i + 1] else 0
+for i in range(1, len(lead) - 1):                    # a one-step wobble inside a held note is not a new note
+    if lead[i] and lead[i - 1] and lead[i - 1] == lead[i + 1] and abs(lead[i] - lead[i - 1]) <= 2: lead[i] = lead[i - 1]
 on = np.array(raw.get('on', [0] * len(lead)))
 bass = []
 for b in raw['bass']:
@@ -33,7 +33,7 @@ for b in raw['bass']:
 for i in range(1, len(bass) - 1):
     if bass[i - 1] == bass[i + 1] and bass[i] != bass[i - 1]: bass[i] = bass[i - 1]
 k, s, h = raw['k'], raw['s'], raw['h']
-drum = ['K' if k[i] > 0.5 else 'S' if s[i] > 0.55 else 'h' if h[i] > 0.5 else '.' for i in range(len(lead))]
+drum = ['K' if k[i] > 0.5 else 'S' if s[i] > 0.5 else 'h' if h[i] > 0.5 else '.' for i in range(len(lead))]
 a, b = BAR0 * 16, BAR1 * 16
 lead, drum, on = lead[a:b], drum[a:b], on[a:b]; bass = bass[a // 2:b // 2]
 # lead symbols: '.' rest, '-' hold, otherwise a letter for the pitch (A = MIDI 52)
@@ -64,7 +64,7 @@ if len(sys.argv) > 2:
         if c not in '.-':
             j = i + 1
             while j < n and sym[j] == '-': j += 1
-            add(i * ST, sq(hz(ord(c) - 65 + 52), (j - i) * ST * 0.95, 0.16, 0.25))
+            add(i * ST, sq(hz(ord(c) - 65 + 52), (j - i) * ST * 0.95, 0.16, 0.5))
         i += 1
     cur = 0
     for i, c in enumerate(bsym):
@@ -77,7 +77,7 @@ if len(sys.argv) > 2:
             tr = TRIAD.get(cur % 12, (0, 3, 7))
             for q in range(2):
                 st = i * 2 + q; m = cur + 36 + (tr + (12,))[st % 4]
-                add(st * ST, sq(hz(m), ST * 0.8, 0.035))
+                add(st * ST, sq(hz(m), ST * 0.8, 0.035 if any(ch != '.' for ch in sym[st // 16 * 16:st // 16 * 16 + 16]) else 0.075))
     rng = np.random.default_rng(1)
     for i, c in enumerate(drum):
         if c == 'K': t = np.arange(int(0.12 * sr)) / sr; add(i * ST, 0.5 * np.sin(2 * np.pi * (50 * t + 100 * 0.04 * (1 - np.exp(-t / 0.04)))) * np.exp(-t * 22))

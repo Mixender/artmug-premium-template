@@ -400,8 +400,9 @@
     ],
     monsterPool: 4, monsterStep: 2,   // 스테이지마다 20종 중 4종이 나오고, 스테이지가 오를 때마다 2종씩 바뀝니다 (이름은 tools/monsters.py)
   };
-  const SAVE_KEY = 'serifcode-idle-v2';
-  const $ = (id) => document.getElementById(id);
+  const PLAY = document.documentElement.hasAttribute('data-play');   // 플레이용 판(play.html): 테스트 패널이 없고 구독은 연동 전이라 켤 수 없음
+  const SAVE_KEY = PLAY ? 'serifcode-idle-play-v1' : 'serifcode-idle-v2';
+  const $ = (id) => document.getElementById(id) || document.createElement('div');
 
   const fresh = () => ({ hearts: CONFIG.hearts, over: false, pity: 0, pityM: 0, gold: 0, stage: 1, wave: 0, lv: {}, oshi: null, eq: { a: {}, b: {} }, bag: [], sub: false, subMonths: 1, live: false, last: Date.now(), time: 0, splits: {}, usedSub: false, best: null });
   let S = fresh();
@@ -1370,7 +1371,7 @@
     $('bCap').textContent = S.sub ? sc.capHours + '시간' : fr.capHours + '시간 → ' + sc.capHours + '시간';
     $('bEff').textContent = S.sub ? sc.eff * 100 + '%' : fr.eff * 100 + '% → ' + sc.eff * 100 + '%';
     $('bMonths').textContent = S.sub ? S.subMonths + '개월차 (+' + Math.round((subMult() - sc.baseMult) * 100) + '%)' : '매월 +5% (최대 ' + sc.maxMonths + '개월)';
-    $('subCta').textContent = S.sub ? '구독 중 · ' + S.subMonths + '개월차' : '치지직에서 구독하고 보너스 받기';
+    $('subCta').textContent = S.sub ? '구독 중 · ' + S.subMonths + '개월차' : PLAY ? '치지직 구독 연동 준비 중' : '치지직에서 구독하고 보너스 받기';
     $('devSub').checked = S.sub; $('devLive').checked = S.live;
     $('devMonths').value = S.subMonths; $('devMonthsOut').textContent = S.subMonths;
   }
@@ -1426,7 +1427,7 @@
   $('offOk').addEventListener('click', () => $('offModal').classList.remove('open'));
 
   // 테스트 패널: 실서비스에서는 치지직 로그인/구독 상태와 방송 상태로 대체
-  $('subCta').addEventListener('click', () => { if (!S.sub) { S.sub = true; ui(); save(); } });
+  $('subCta').addEventListener('click', () => { if (!S.sub && !PLAY) { S.sub = true; ui(); save(); } });
   $('devSub').addEventListener('change', (e) => { S.sub = e.target.checked; ui(); save(); });
   $('devLive').addEventListener('change', (e) => { S.live = e.target.checked; ui(); save(); });
   $('devMonths').addEventListener('input', (e) => { S.subMonths = +e.target.value; ui(); save(); });

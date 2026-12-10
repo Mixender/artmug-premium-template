@@ -142,7 +142,7 @@ HURT = [
 ]
 HURT_TIMES = [0.0, 0.25, 0.7, 1.0]
 HURT_N = 6
-FALL_ANGLES = [0, 0, 8, 22, 42, 66, 90, 84, 90, 90, 90, 90]     # degrees tipped backward per frame, with one bounce
+FALL_ANGLES = [0, 30, 60, 95, 125, 110, 95, 90, 86, 90, 90, 90]   # blown off her feet: tumbles backward past flat in the air (frames 0-7), lands and settles (8-11)
 
 
 def fall_frames(draw, hurt):

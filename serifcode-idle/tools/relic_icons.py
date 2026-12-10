@@ -1,4 +1,4 @@
-"""16x16 relic icons (4 sets x 4 relics), in the order of CONFIG.gear.relic.sets[].items in index.html.
+"""16x16 relic icons (4 sets x 4 relics, then special relics), in the order of CONFIG.gear.relic.sets[].items in index.html.
 Writes sprites/relic-icons.png and embeds it between /*RELICS*/ ... /*END-RELICS*/.
 Each icon: (palette, art). '.' is empty; every other letter is looked up in the palette. A dark outline is added automatically."""
 import os, re, io, base64, sys
@@ -233,6 +233,21 @@ ART = [
 ...ssmmmmss...
 .....ssss.....
 """),
+ # ── 특수 ──
+ (dict(l='#ff9aa6', m='#e8485c', d='#7a1730', w='#ffffff', s='#2a2f6b', t='#1a1433', a='#ffd166'), """
+...........lw.
+..........lmw.
+.........lmmd.
+........lmmd..
+...a...lmmd...
+...aa.lmmd....
+....aammd.....
+....saad......
+...ssaaa......
+..sst..aa.....
+.sst..........
+.tt...........
+"""),
 ]
 def icon(pal, art):
     rows = [r for r in art.strip('\n').split('\n')]; h = len(rows); w = max(len(r) for r in rows); im = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); ox, oy = (16 - w) // 2, (16 - h) // 2
@@ -253,8 +268,8 @@ def sheet():
 if __name__ == '__main__':
     s = sheet()
     if len(sys.argv) > 1:
-        k = 8; prev = Image.new('RGBA', (4 * 18 * k, 4 * 18 * k), (27, 28, 56, 255))
-        for i in range(16): prev.alpha_composite(s.crop((i * 16, 0, i * 16 + 16, 16)).resize((16 * k, 16 * k), Image.NEAREST), ((i % 4) * 18 * k + k, (i // 4) * 18 * k + k))
+        k = 8; prev = Image.new('RGBA', (4 * 18 * k, 5 * 18 * k), (27, 28, 56, 255))
+        for i in range(len(ART)): prev.alpha_composite(s.crop((i * 16, 0, i * 16 + 16, 16)).resize((16 * k, 16 * k), Image.NEAREST), ((i % 4) * 18 * k + k, (i // 4) * 18 * k + k))
         prev.save(sys.argv[1])
     else:
         s.save(os.path.join(ROOT, 'sprites', 'relic-icons.png')); b = io.BytesIO(); s.save(b, 'PNG')

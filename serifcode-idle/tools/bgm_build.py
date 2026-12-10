@@ -36,6 +36,8 @@ k, s, h = raw['k'], raw['s'], raw['h']
 drum = ['K' if k[i] > 0.5 else 'S' if s[i] > 0.5 else 'h' if h[i] > 0.5 else '.' for i in range(len(lead))]
 a, b = BAR0 * 16, BAR1 * 16
 lead, drum, on = lead[a:b], drum[a:b], on[a:b]; bass = bass[a // 2:b // 2]
+# the rap verse has no pitch to transcribe (it came out as one repeated note): leave it to bass, arpeggio and drums
+for q in range(8 * 16, 11 * 16 + 10): lead[q] = 0
 # lead symbols: '.' rest, '-' hold, otherwise a letter for the pitch (A = MIDI 52)
 sym = []
 for i, m in enumerate(lead):

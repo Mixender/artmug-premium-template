@@ -739,6 +739,8 @@ KINDS = [
     ('crab-square', '대괄호 게', lambda: flat(lambda: crab(('#b8f2f5', '#4fc1c9', '#2f8a94', '#1a565e'), square=True), ('#b8f2f5', '#4fc1c9', '#2f8a94', '#1a565e'))),
     ('worm-for', 'for 지네', lambda: flat(lambda: worm(('#d6f7a8', '#9be06f', '#62a83f', '#3a6e22'), '#ff6b81', spiky=True), ('#d6f7a8', '#9be06f', '#62a83f', '#3a6e22'))),
 ]
+import monsters2                      # detailed redraws of the twenty normal monsters replace the simple ones above
+KINDS = monsters2.KINDS
 NORMAL = {key: make for key, _, make in KINDS}
 NAMES = [name for _, name, _ in KINDS]
 
